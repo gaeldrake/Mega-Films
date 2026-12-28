@@ -1,0 +1,255 @@
+{% extends 'base.html' %}
+{% block title %}Mon Profil - Gasape films{% endblock %}
+{% block nav_class %}scrolled{% endblock %}
+
+{% block content %}
+<section class="catalog-page">
+    <div class="container" style="max-width:900px;">
+        <!-- Profile Header -->
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:40px;margin-bottom:32px;">
+            <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
+                <div style="position:relative;">
+                    <div style="width:100px;height:100px;border-radius:50%;overflow:hidden;border:3px solid var(--primary);">
+                        <img src="{{ url_for('static', filename=current_user.avatar) if current_user.avatar != 'default_avatar.png' else 'https://ui-avatars.com/api/?name=' ~ current_user.username ~ '&background=6C5CE7&color=fff&size=200' }}" style="width:100%;height:100%;object-fit:cover;">
+                    </div>
+                    <label for="avatarUpload" style="position:absolute;bottom:0;right:0;width:32px;height:32px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid var(--bg-card);">
+                        <i class="fas fa-camera" style="font-size:0.7rem;color:white;"></i>
+                    </label>
+                    <input type="file" id="avatarUpload" accept="image/*" style="display:none;" onchange="uploadAvatar(this)">
+                </div>
+                <div style="flex:1;">
+                    <h2>{{ current_user.username }}</h2>
+                    <p style="color:var(--text-muted);">{{ current_user.email }}</p>
+                    <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap;">
+                        <span class="badge badge-{% if current_user.is_premium %}premium{% else %}free{% endif %}" style="font-size:0.8rem;padding:6px 16px;">
+                            {% if current_user.is_premium %}<i class="fas fa-crown"></i> {{ current_user.plan|capitalize }}{% else %}Plan Gratuit{% endif %}
+                        </span>
+                        <span style="color:var(--text-muted);font-size:0.85rem;">
+                            <i class="fas fa-calendar"></i> Membre depuis {{ current_user.created_at.strftime('%B %Y') }}
+                        </span>
+                    </div>
+                </div>
+                {% if not current_user.is_premium %}
+                <a href="{{ url_for('main.pricing_page') }}" class="btn btn-primary btn-sm"><i class="fas fa-crown"></i> Passer Premium</a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs" style="margin-bottom:32px;">
+            <button class="tab active" onclick="showProfileTab('watchlist')"><i class="fas fa-bookmark"></i> Ma Liste ({{ watchlist|length }})</button>
+            <button class="tab" onclick="showProfileTab('history')"><i class="fas fa-history"></i> Historique ({{ history|length }})</button>
+            <button class="tab" onclick="showProfileTab('payments')"><i class="fas fa-credit-card"></i> Paiements ({{ payments|length }})</button>
+            <button class="tab" onclick="showProfileTab('settings')"><i class="fas fa-cog"></i> Paramètres</button>
+        </div>
+
+        <!-- Watchlist -->
+        <div id="tab-watchlist" class="profile-tab">
+            <h3 style="margin-bottom:20px;"><i class="fas fa-bookmark" style="color:var(--primary);margin-right:8px;"></i> Ma Liste</h3>
+            {% if watchlist %}
+            <div class="catalog-grid">
+                {% for item in watchlist %}
+                    {% if item.movie %}
+                    <div class="movie-card" onclick="window.location='/movie/{{ item.movie.slug }}'">
+                        <div class="movie-poster">
+                            <img src="{{ item.movie.poster or 'https://picsum.photos/seed/' ~ item.movie.id ~ '/400/600' }}" alt="{{ item.movie.title }}" loading="lazy">
+                            <div class="overlay"><div class="play-overlay-btn"><i class="fas fa-play"></i></div></div>
+                        </div>
+                        <div class="movie-info">
+                            <h3>{{ item.movie.title }}</h3>
+                            <div class="movie-meta">
+                                <span class="rating"><i class="fas fa-star"></i> {{ item.movie.rating }}</span>
+                                <span>{{ item.movie.year }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            {% else %}
+            <div style="text-align:center;padding:60px 20px;color:var(--text-muted);">
+                <i class="fas fa-bookmark" style="font-size:2rem;margin-bottom:12px;"></i>
+                <p>Votre liste est vide. Ajoutez des films depuis le catalogue.</p>
+                <a href="{{ url_for('main.movies_page') }}" class="btn btn-outline btn-sm" style="margin-top:12px;">Explorer</a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- History -->
+        <div id="tab-history" class="profile-tab" style="display:none;">
+            <h3 style="margin-bottom:20px;"><i class="fas fa-history" style="color:var(--accent);margin-right:8px;"></i> Historique</h3>
+            {% if history %}
+            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;">
+                {% for item in history %}
+                <div style="display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.03);">
+                    {% if item.movie %}
+                    <img src="{{ item.movie.poster or '' }}" style="width:50px;height:70px;border-radius:8px;object-fit:cover;">
+                    <div style="flex:1;">
+                        <div style="font-weight:600;">{{ item.movie.title }}</div>
+                        <div style="font-size:0.8rem;color:var(--text-muted);">{{ item.watched_at.strftime('%d/%m/%Y à %H:%M') }}</div>
+                    </div>
+                    <div style="width:100px;">
+                        <div style="height:4px;background:var(--border);border-radius:2px;overflow:hidden;">
+                            <div style="height:100%;width:{{ item.progress }}%;background:var(--accent);border-radius:2px;"></div>
+                        </div>
+                        <div style="text-align:center;font-size:0.7rem;color:var(--text-muted);margin-top:4px;">{{ item.progress|int }}%</div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="text-align:center;color:var(--text-muted);padding:60px;">Aucun historique.</p>
+            {% endif %}
+        </div>
+
+        <!-- Payments -->
+        <div id="tab-payments" class="profile-tab" style="display:none;">
+            <h3 style="margin-bottom:20px;"><i class="fas fa-credit-card" style="color:var(--warning);margin-right:8px;"></i> Paiements</h3>
+            {% if payments %}
+            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;">
+                <table style="width:100%;border-collapse:collapse;">
+                    <thead>
+                        <tr style="border-bottom:1px solid var(--border);">
+                            <th style="padding:14px 20px;text-align:left;color:var(--text-muted);font-size:0.8rem;">Date</th>
+                            <th style="padding:14px 20px;text-align:left;color:var(--text-muted);font-size:0.8rem;">Plan</th>
+                            <th style="padding:14px 20px;text-align:right;color:var(--text-muted);font-size:0.8rem;">Montant</th>
+                            <th style="padding:14px 20px;text-align:center;color:var(--text-muted);font-size:0.8rem;">Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in payments %}
+                        <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
+                            <td style="padding:12px 20px;font-size:0.9rem;">{{ payment.created_at.strftime('%d/%m/%Y') }}</td>
+                            <td style="padding:12px 20px;"><span class="badge badge-premium">{{ payment.plan|capitalize }}</span></td>
+                            <td style="padding:12px 20px;text-align:right;font-weight:700;">{{ payment.amount }}€</td>
+                            <td style="padding:12px 20px;text-align:center;">
+                                <span class="badge badge-{% if payment.status == 'completed' %}free{% else %}new{% endif %}">{{ payment.status }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="text-align:center;color:var(--text-muted);padding:60px;">Aucun paiement effectué.</p>
+            {% endif %}
+        </div>
+
+        <!-- Settings -->
+        <div id="tab-settings" class="profile-tab" style="display:none;">
+            <h3 style="margin-bottom:20px;"><i class="fas fa-cog" style="color:var(--text-secondary);margin-right:8px;"></i> Paramètres</h3>
+
+            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:32px;margin-bottom:24px;">
+                <h4 style="margin-bottom:20px;">Informations personnelles</h4>
+                <form id="profileForm">
+                    <div class="form-group">
+                        <label>Nom d'utilisateur</label>
+                        <input type="text" class="form-input" id="editUsername" value="{{ current_user.username }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" class="form-input" id="editEmail" value="{{ current_user.email }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Bio</label>
+                        <textarea class="form-input" id="editBio" rows="3" style="resize:vertical;">{{ current_user.bio or '' }}</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-save"></i> Sauvegarder</button>
+                </form>
+            </div>
+
+            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:32px;margin-bottom:24px;">
+                <h4 style="margin-bottom:20px;">Changer le mot de passe</h4>
+                <form id="passwordForm">
+                    <div class="form-group">
+                        <label>Mot de passe actuel</label>
+                        <input type="password" class="form-input" id="currentPassword" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nouveau mot de passe</label>
+                        <input type="password" class="form-input" id="newPassword" required minlength="8">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-lock"></i> Changer</button>
+                </form>
+            </div>
+
+            <div style="background:var(--bg-card);border:1px solid rgba(255,107,107,0.3);border-radius:var(--radius-lg);padding:32px;">
+                <h4 style="color:var(--danger);margin-bottom:12px;"><i class="fas fa-exclamation-triangle"></i> Zone de danger</h4>
+                <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:16px;">La suppression de votre compte est irréversible.</p>
+                <button class="btn btn-danger btn-sm" onclick="confirmDeleteAccount()">
+                    <i class="fas fa-trash"></i> Supprimer mon compte
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showProfileTab(tabName) {
+    document.querySelectorAll('.profile-tab').forEach(t => t.style.display = 'none');
+    document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + tabName).style.display = 'block';
+    event.target.closest('.tab').classList.add('active');
+}
+
+document.getElementById('profileForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+        const data = await API.put('/api/users/profile', {
+            username: document.getElementById('editUsername').value,
+            email: document.getElementById('editEmail').value,
+            bio: document.getElementById('editBio').value,
+        });
+        showToast('✅ ' + data.message, 'success');
+    } catch (error) {
+        showToast(error.message, 'error');
+    }
+});
+
+document.getElementById('passwordForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+        const data = await API.post('/api/users/change-password', {
+            current_password: document.getElementById('currentPassword').value,
+            new_password: document.getElementById('newPassword').value,
+        });
+        showToast('✅ ' + data.message, 'success');
+        document.getElementById('passwordForm').reset();
+    } catch (error) {
+        showToast(error.message, 'error');
+    }
+});
+
+async function uploadAvatar(input) {
+    if (!input.files[0]) return;
+    const formData = new FormData();
+    formData.append('avatar', input.files[0]);
+    try {
+        const response = await fetch('/api/users/profile', {
+            method: 'PUT',
+            headers: { 'X-CSRFToken': APP_CONFIG.csrfToken },
+            body: formData,
+            credentials: 'same-origin'
+        });
+        const data = await response.json();
+        if (response.ok) {
+            showToast('Avatar mis à jour !', 'success');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            throw new Error(data.message);
+        }
+    } catch (error) {
+        showToast(error.message, 'error');
+    }
+}
+
+function confirmDeleteAccount() {
+    if (confirm('⚠️ Cette action est irréversible. Supprimer votre compte ?')) {
+        showToast('Fonctionnalité bientôt disponible', 'info');
+    }
+}
+</script>
+{% endblock %}

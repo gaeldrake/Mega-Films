@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+{% block title %}Musique - Gasape films{% endblock %}
+{% block nav_class %}scrolled{% endblock %}
+
+{% block content %}
+<section class="catalog-page">
+    <div class="container">
+        <div class="section-header" style="text-align:left;">
+            <h2><i class="fas fa-headphones" style="color:var(--accent)"></i> Musique</h2>
+            <p>Écoutez et téléchargez vos artistes préférés</p>
+        </div>
+
+        <!-- Top Artists Horizontal -->
+        {% if top_artists %}
+        <div style="margin-bottom:48px;">
+            <h3 style="margin-bottom:20px;font-size:1.2rem;">
+                <i class="fas fa-star" style="color:var(--warning);margin-right:8px;"></i> Artistes Populaires
+            </h3>
+            <div class="content-slider" style="gap:16px;">
+                {% for artist in top_artists %}
+                <div style="min-width:140px;text-align:center;cursor:pointer;" onclick="window.location='/music?artist={{ artist.id }}'">
+                    <div style="width:100px;height:100px;border-radius:50%;overflow:hidden;margin:0 auto 12px;border:3px solid var(--border);transition:var(--transition);">
+                        <img src="{{ artist.photo or 'https://picsum.photos/seed/artist' ~ artist.id ~ '/200/200' }}" style="width:100%;height:100%;object-fit:cover;">
+                    </div>
+                    <div style="font-weight:600;font-size:0.9rem;">{{ artist.name }}</div>
+                    {% if artist.verified %}
+                        <div style="color:var(--accent);font-size:0.75rem;"><i class="fas fa-check-circle"></i> Vérifié</div>
+                    {% endif %}
+                    <div style="color:var(--text-muted);font-size:0.75rem;">{{ '{:,}'.format(artist.monthly_listeners).replace(',', ' ') }} auditeurs</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <a href="{{ url_for('main.music_page', tab='all') }}" class="tab {% if current_tab == 'all' %}active{% endif %}">Tout</a>
+            <a href="{{ url_for('main.music_page', tab='free') }}" class="tab {% if current_tab == 'free' %}active{% endif %}">Gratuit</a>
+            <a href="{{ url_for('main.music_page', tab='premium') }}" class="tab {% if current_tab == 'premium' %}active{% endif %}">Premium</a>
+            <a href="{{ url_for('main.music_page', tab='trending') }}" class="tab {% if current_tab == 'trending' %}active{% endif %}">
+                <i class="fas fa-fire"></i> Tendances
+            </a>
+        </div>
+
+        <!-- Ad Banner -->
+        {% if not current_user.is_authenticated or not current_user.is_premium %}
+        <div class="ad-banner" id="adBanner">
+            <span class="ad-label">Publicité</span>
+            <p>🎵 Écoutez sans publicité et téléchargez en illimité avec Premium</p>
+            <a href="{{ url_for('main.pricing_page') }}" class="remove-ads">
+                <i class="fas fa-crown"></i> Passer Premium
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- Music Grid -->
+        <div class="music-grid">
+            {% for track in tracks %}
+            <div class="music-card" data-track-id="{{ track.id }}" data-title="{{ track.title }}" data-artist="{{ track.artist.name if track.artist else 'Inconnu' }}" data-cover="{{ track.cover or '' }}">
+                <div class="music-cover">
+                    <img src="{{ track.cover or 'https://picsum.photos/seed/t' ~ track.id ~ '/400/400' }}" alt="{{ track.title }}" loading="lazy">
+                    <div class="play-overlay">
+                        <div class="music-play-btn"><i class="fas fa-play"></i></div>
+                    </div>
+                </div>
+                <h3>{{ track.title }}</h3>
+                <p class="artist">{{ track.artist.name if track.artist else 'Inconnu' }}</p>
+                <div class="music-card-actions">
+                    <span class="duration"><i class="fas fa-clock"></i> {{ track.duration_formatted }}</span>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        {% if track.is_explicit %}
+                            <span style="font-size:0.65rem;background:var(--border);padding:2px 6px;border-radius:4px;font-weight:700;">E</span>
+                        {% endif %}
+                        {% if track.access_type == 'premium' %}
+                            <span class="badge badge-premium" style="font-size:0.65rem;padding:2px 8px;"><i class="fas fa-crown"></i></span>
+                        {% endif %}
+                        <button class="download-btn {% if track.access_type == 'premium' and (not current_user.is_authenticated or not current_user.is_premium) %}locked{% endif %}" data-track-id="{{ track.id }}" title="{% if track.access_type == 'premium' %}Premium requis{% else %}Télécharger{% endif %}">
+                            <i class="fas fa-{% if track.access_type == 'premium' and (not current_user.is_authenticated or not current_user.is_premium) %}lock{% else %}download{% endif %}"></i>
+                        </button>
+                    </div>
+                </div>
+                <div style="margin-top:8px;">
+                    <div style="display:flex;align-items:center;gap:6px;font-size:0.75rem;color:var(--text-muted);">
+                        <i class="fas fa-play" style="font-size:0.6rem;"></i>
+                        {{ '{:,}'.format(track.play_count).replace(',', ' ') }}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if tracks|length == 0 %}
+        <div style="text-align:center;padding:80px 20px;">
+            <i class="fas fa-music" style="font-size:3rem;color:var(--text-muted);margin-bottom:16px;"></i>
+            <h3 style="color:var(--text-secondary);">Aucune piste trouvée</h3>
+            <a href="{{ url_for('main.music_page') }}" class="btn btn-outline" style="margin-top:16px;">Voir tout</a>
+        </div>
+        {% endif %}
+
+        <!-- Track List Table -->
+        {% if tracks|length > 0 %}
+        <div style="margin-top:60px;">
+            <h3 style="margin-bottom:24px;">
+                <i class="fas fa-list" style="color:var(--accent);margin-right:8px;"></i> Liste des pistes
+            </h3>
+            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;">
+                <table style="width:100%;border-collapse:collapse;">
+                    <thead>
+                        <tr style="border-bottom:1px solid var(--border);">
+                            <th style="padding:14px 20px;text-align:left;color:var(--text-muted);font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">#</th>
+                            <th style="padding:14px 20px;text-align:left;color:var(--text-muted);font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Titre</th>
+                            <th style="padding:14px 20px;text-align:left;color:var(--text-muted);font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Artiste</th>
+                            <th style="padding:14px 20px;text-align:center;color:var(--text-muted);font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;"><i class="fas fa-play"></i></th>
+                            <th style="padding:14px 20px;text-align:right;color:var(--text-muted);font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;"><i class="fas fa-clock"></i></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for track in tracks %}
+                        <tr class="track-row" data-track-id="{{ track.id }}" data-title="{{ track.title }}" data-artist="{{ track.artist.name if track.artist else '' }}" data-cover="{{ track.cover or '' }}" style="border-bottom:1px solid rgba(255,255,255,0.03);cursor:pointer;transition:var(--transition);" onmouseover="this.style.background='rgba(108,92,231,0.05)'" onmouseout="this.style.background='transparent'">
+                            <td style="padding:12px 20px;color:var(--text-muted);font-size:0.9rem;">{{ loop.index }}</td>
+                            <td style="padding:12px 20px;">
+                                <div style="display:flex;align-items:center;gap:12px;">
+                                    <img src="{{ track.cover or 'https://picsum.photos/seed/t' ~ track.id ~ '/100/100' }}" style="width:40px;height:40px;border-radius:6px;object-fit:cover;" loading="lazy">
+                                    <div>
+                                        <div style="font-weight:600;font-size:0.9rem;">
+                                            {{ track.title }}
+                                            {% if track.is_explicit %}<span style="font-size:0.6rem;background:var(--border);padding:1px 4px;border-radius:3px;margin-left:4px;font-weight:700;">E</span>{% endif %}
+                                        </div>
+                                        {% if track.access_type == 'premium' %}
+                                            <span class="badge badge-premium" style="font-size:0.55rem;padding:1px 6px;"><i class="fas fa-crown"></i></span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td style="padding:12px 20px;color:var(--text-secondary);font-size:0.9rem;">{{ track.artist.name if track.artist else 'Inconnu' }}</td>
+                            <td style="padding:12px 20px;text-align:center;color:var(--text-muted);font-size:0.8rem;">{{ '{:,}'.format(track.play_count).replace(',', ' ') }}</td>
+                            <td style="padding:12px 20px;text-align:right;color:var(--text-muted);font-size:0.85rem;">{{ track.duration_formatted }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Pagination -->
+        {% if pagination.pages > 1 %}
+        <div style="display:flex;justify-content:center;gap:8px;margin-top:48px;">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('main.music_page', page=pagination.page-1, tab=current_tab) }}" class="btn btn-outline btn-sm">
+                <i class="fas fa-chevron-left"></i>
+            </a>
+            {% endif %}
+            {% for p in range(1, pagination.pages + 1) %}
+                {% if p == pagination.page %}
+                    <span class="btn btn-primary btn-sm">{{ p }}</span>
+                {% elif p <= 2 or p >= pagination.pages - 1 or (p >= pagination.page - 1 and p <= pagination.page + 1) %}
+                    <a href="{{ url_for('main.music_page', page=p, tab=current_tab) }}" class="btn btn-outline btn-sm">{{ p }}</a>
+                {% elif p == 3 %}
+                    <span style="color:var(--text-muted);padding:8px;">...</span>
+                {% endif %}
+            {% endfor %}
+            {% if pagination.has_next %}
+            <a href="{{ url_for('main.music_page', page=pagination.page+1, tab=current_tab) }}" class="btn btn-outline btn-sm">
+                <i class="fas fa-chevron-right"></i>
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.track-row').forEach(row => {
+    row.addEventListener('click', () => {
+        const track = {
+            id: row.dataset.trackId,
+            title: row.dataset.title,
+            artist: row.dataset.artist,
+            cover: row.dataset.cover,
+        };
+        playTrack(track);
+    });
+});
+</script>
+{% endblock %}

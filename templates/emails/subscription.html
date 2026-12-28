@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: 'Inter', Arial, sans-serif; background: #0a0f0d; color: #e0f2f1; margin: 0; padding: 0; }
+        .container { max-width: 600px; margin: 0 auto; padding: 40px 20px; }
+        .card { background: #1a2f26; border: 1px solid #2d4a3f; border-radius: 20px; padding: 48px; text-align: center; }
+        .logo { font-size: 28px; font-weight: 800; margin-bottom: 32px; }
+        .logo span { color: #64ffda; }
+        h1 { font-size: 24px; margin-bottom: 16px; }
+        p { color: #b8d4cf; line-height: 1.7; margin-bottom: 24px; }
+        .feature { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #2d4a3f; text-align: left; }
+        .feature i { color: #00e676; font-size: 14px; width: 20px; text-align: center; }
+        .btn { display: inline-block; padding: 16px 40px; background: linear-gradient(135deg, #00e676, #64ffda); color: white; text-decoration: none; border-radius: 50px; font-weight: 700; }
+        .footer { text-align: center; padding: 24px; color: #80a89d; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="logo">🎬 Gasape<span>films</span></div>
+            <h1>🎉 Abonnement {{ plan|capitalize }} activé !</h1>
+            <p>Bonjour {{ user.username }}, votre abonnement {{ plan|capitalize }} est maintenant actif. Profitez de toutes les fonctionnalités :</p>
+            <div style="margin:24px 0;">
+                <div class="feature"><i class="fas fa-check"></i><span style="color:#A0A0B0;">Streaming illimité sans publicité</span></div>
+                <div class="feature"><i class="fas fa-check"></i><span style="color:#A0A0B0;">Qualité 4K Ultra HD + HDR</span></div>
+                <div class="feature"><i class="fas fa-check"></i><span style="color:#A0A0B0;">Téléchargement hors connexion illimité</span></div>
+                <div class="feature"><i class="fas fa-check"></i><span style="color:#A0A0B0;">Contenus exclusifs et avant-premières</span></div>
+            </div>
+            <a href="{{ url_for('main.index', _external=True) if url_for else '#' }}" class="btn">Commencer à regarder</a>
+        </div>
+        <div class="footer">
+            <p>&copy; 2024 Gasape films. Vous pouvez annuler à tout moment depuis votre profil.</p>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,149 @@
+{% extends 'admin/base.html' %}
+{% block title %}Ajouter un film{% endblock %}
+{% block breadcrumb %}Films › Ajouter{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title"><h1>Ajouter un film / série</h1><p>Remplissez les informations du contenu</p></div>
+  <a href="/admin/movies" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Retour</a>
+</div>
+
+<form method="POST" action="/admin/movies/add" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;align-items:start;">
+
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <div class="form-panel">
+        <div class="form-panel-header"><i class="fas fa-film"></i><h3>Informations principales</h3></div>
+        <div class="form-panel-body">
+          <div class="form-grid">
+            <div style="grid-column:1/-1;">
+              <label class="form-label">Titre <span class="required">*</span></label>
+              <input type="text" name="title" class="admin-input" placeholder="Ex: Dune: Partie Deux" required autofocus>
+            </div>
+            <div>
+              <label class="form-label">Type</label>
+              <select name="content_type" class="admin-select">
+                <option value="movie">Film</option>
+                <option value="series">Série</option>
+                <option value="documentary">Documentaire</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Accès</label>
+              <select name="access_type" class="admin-select">
+                <option value="free">Gratuit</option>
+                <option value="premium">Premium</option>
+              </select>
+            </div>
+            <div style="grid-column:1/-1;">
+              <label class="form-label">Description</label>
+              <textarea name="description" class="admin-textarea" placeholder="Synopsis..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-panel">
+        <div class="form-panel-header"><i class="fas fa-info"></i><h3>Détails</h3></div>
+        <div class="form-panel-body">
+          <div class="form-grid cols-3">
+            <div>
+              <label class="form-label">Année</label>
+              <input type="number" name="year" class="admin-input" value="2024" min="1900" max="2030">
+            </div>
+            <div>
+              <label class="form-label">Durée (min)</label>
+              <input type="number" name="duration" class="admin-input" placeholder="120" min="1">
+            </div>
+            <div>
+              <label class="form-label">Qualité</label>
+              <select name="quality" class="admin-select">
+                <option value="SD">SD</option>
+                <option value="HD" selected>HD</option>
+                <option value="FHD">FHD</option>
+                <option value="4K">4K</option>
+              </select>
+            </div>
+            <div style="grid-column:1/-1;">
+              <label class="form-label">Réalisateur</label>
+              <input type="text" name="director" class="admin-input" placeholder="Nom du réalisateur">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-panel">
+        <div class="form-panel-header"><i class="fas fa-tag"></i><h3>Genres</h3></div>
+        <div class="form-panel-body">
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            {% for genre in genres %}
+            <label style="display:flex;align-items:center;gap:7px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:50px;padding:6px 14px;cursor:pointer;transition:var(--transition);"
+                   onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--border)'">
+              <input type="checkbox" name="genres" value="{{ genre.id }}" style="accent-color:var(--primary);cursor:pointer;">
+              <span style="font-size:0.85rem;">{{ genre.name }}</span>
+            </label>
+            {% else %}
+            <p style="color:var(--text-muted);font-size:0.85rem;">Aucun genre disponible.</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <div class="form-panel">
+        <div class="form-panel-header"><i class="fas fa-image"></i><h3>Affiche</h3></div>
+        <div class="form-panel-body">
+          <div id="posterPreview" style="width:100%;aspect-ratio:2/3;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:14px;display:flex;align-items:center;justify-content:center;">
+            <i class="fas fa-image" style="font-size:2rem;opacity:0.3;color:var(--text-muted);"></i>
+          </div>
+          <label class="form-label">Fichier affiche</label>
+          <input type="file" name="poster" accept="image/*" class="admin-input" style="padding:8px;"
+                 onchange="previewFile(this)">
+        </div>
+      </div>
+
+      <div class="form-panel">
+        <div class="form-panel-header"><i class="fas fa-toggle-on"></i><h3>Visibilité</h3></div>
+        <div class="form-panel-body">
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            {% for label, name, checked in [
+              ('Publié', 'is_published', True),
+              ('Mis en avant', 'is_featured', False),
+              ('Tendance', 'is_trending', False),
+            ] %}
+            <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;">
+              <span style="font-size:0.88rem;font-weight:600;">{{ label }}</span>
+              <input type="checkbox" name="{{ name }}" value="on" {% if checked %}checked{% endif %} style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer;">
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-full" style="justify-content:center;padding:14px;">
+        <i class="fas fa-plus-circle"></i> Ajouter le film
+      </button>
+      <a href="/admin/movies" class="btn btn-outline w-full" style="justify-content:center;">Annuler</a>
+    </div>
+
+  </div>
+</form>
+
+<style>@media (max-width:900px) { form > div { grid-template-columns: 1fr !important; } }</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function previewFile(input) {
+  if (!input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('posterPreview').innerHTML = `<img src="${e.target.result}" style="width:100%;height:100%;object-fit:cover;">`;
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+</script>
+{% endblock %}

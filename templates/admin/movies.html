@@ -1,0 +1,110 @@
+{% extends 'admin/base.html' %}
+{% block title %}Gestion Films{% endblock %}
+{% block breadcrumb %}Films & Séries{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">
+    <h1>Films & Séries</h1>
+    <p>{{ pagination.total }} contenus dans le catalogue</p>
+  </div>
+  <a href="/admin/movies/add" class="btn btn-primary"><i class="fas fa-plus"></i> Ajouter un film</a>
+</div>
+
+<div class="table-card">
+  <div class="table-header">
+    <h3><i class="fas fa-film" style="color:var(--primary-light);margin-right:8px;"></i>Catalogue complet</h3>
+    <div class="table-filters">
+      <form method="GET" action="/admin/movies" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <select name="type" class="admin-select" style="width:auto;padding:7px 12px;" onchange="this.form.submit()">
+          <option value="">Tous les types</option>
+          <option value="movie">Films</option>
+          <option value="series">Séries</option>
+        </select>
+        <div style="position:relative;">
+          <input type="text" name="search" class="admin-input" placeholder="Rechercher..." value="{{ search }}"
+                 style="padding-left:34px;width:200px;">
+          <i class="fas fa-search" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:0.8rem;"></i>
+        </div>
+        <button type="submit" class="btn btn-outline btn-sm"><i class="fas fa-search"></i></button>
+      </form>
+    </div>
+  </div>
+
+  <div style="overflow-x:auto;">
+    <table class="admin-table">
+      <thead>
+        <tr><th>Film / Série</th><th>Année</th><th>Type</th><th>Qualité</th><th>Accès</th><th>Vues</th><th>Note</th><th>Statut</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for movie in movies %}
+        <tr>
+          <td>
+            <div class="table-item">
+              <img src="{{ movie.poster or 'https://picsum.photos/seed/' ~ movie.id ~ '/80/120' }}" class="table-thumb portrait" alt="{{ movie.title }}" loading="lazy">
+              <div class="table-item-info">
+                <strong>{{ movie.title }}</strong>
+                <span>{{ movie.genres[0].name if movie.genres else '—' }} · {{ movie.director or '—' }}</span>
+              </div>
+            </div>
+          </td>
+          <td style="color:var(--text-muted);">{{ movie.year }}</td>
+          <td>
+            <span style="font-size:0.78rem;padding:3px 8px;border-radius:4px;background:{% if movie.content_type == 'movie' %}rgba(124,92,252,0.12){% else %}rgba(0,229,200,0.12){% endif %};color:{% if movie.content_type == 'movie' %}var(--primary-light){% else %}var(--accent){% endif %};">
+              {{ 'Film' if movie.content_type == 'movie' else 'Série' }}
+            </span>
+          </td>
+          <td><span class="badge badge-hd">{{ movie.quality }}</span></td>
+          <td><span class="status-dot {{ 'premium' if movie.access_type == 'premium' else 'free' }}">{{ 'Premium' if movie.access_type == 'premium' else 'Gratuit' }}</span></td>
+          <td style="color:var(--text-secondary);font-size:0.82rem;">{{ movie.views_count }}</td>
+          <td><span style="color:var(--warning);font-weight:700;font-size:0.85rem;">⭐ {{ movie.rating }}</span></td>
+          <td>
+            <span class="status-dot {{ 'active' if movie.is_published else 'inactive' }}">
+              {{ 'Publié' if movie.is_published else 'Brouillon' }}
+            </span>
+          </td>
+          <td>
+            <div class="table-actions">
+              <a href="/movie/{{ movie.slug }}" class="action-btn" target="_blank" title="Voir"><i class="fas fa-eye"></i></a>
+              <form method="POST" action="/admin/movies/{{ movie.id }}/toggle-featured" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="action-btn {{ 'success' if movie.is_featured else '' }}" title="{{ 'Retirer featured' if movie.is_featured else 'Mettre en avant' }}">
+                  <i class="fas fa-star"></i>
+                </button>
+              </form>
+              <form method="POST" action="/admin/movies/{{ movie.id }}/delete" style="display:inline;" onsubmit="return confirm('Supprimer « {{ movie.title }} » ?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="action-btn danger" title="Supprimer"><i class="fas fa-trash"></i></button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:48px;"><i class="fas fa-film" style="font-size:1.5rem;display:block;margin-bottom:8px;opacity:0.3;"></i>Aucun film</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination and pagination.pages > 1 %}
+  <div class="table-footer">
+    <p>Page {{ pagination.page }} sur {{ pagination.pages }} · {{ pagination.total }} films</p>
+    <div class="pagination">
+      {% if pagination.has_prev %}
+      <a href="/admin/movies?page={{ pagination.prev_num }}" class="page-btn"><i class="fas fa-chevron-left"></i></a>
+      {% endif %}
+      {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+        {% if p %}
+          <a href="/admin/movies?page={{ p }}" class="page-btn {{ 'active' if p == pagination.page else '' }}">{{ p }}</a>
+        {% else %}
+          <span class="page-btn" style="cursor:default;opacity:0.4;">…</span>
+        {% endif %}
+      {% endfor %}
+      {% if pagination.has_next %}
+      <a href="/admin/movies?page={{ pagination.next_num }}" class="page-btn"><i class="fas fa-chevron-right"></i></a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: 'Inter', Arial, sans-serif; background: #0a0f0d; color: #e0f2f1; margin: 0; padding: 0; }
+        .container { max-width: 600px; margin: 0 auto; padding: 40px 20px; }
+        .card { background: #1a2f26; border: 1px solid #2d4a3f; border-radius: 20px; padding: 48px; text-align: center; }
+        .logo { font-size: 28px; font-weight: 800; margin-bottom: 32px; }
+        .logo span { color: #64ffda; }
+        h1 { font-size: 24px; margin-bottom: 16px; }
+        p { color: #b8d4cf; line-height: 1.7; margin-bottom: 24px; }
+        .btn { display: inline-block; padding: 16px 40px; background: linear-gradient(135deg, #00e676, #64ffda); color: white; text-decoration: none; border-radius: 50px; font-weight: 700; font-size: 16px; }
+        .footer { text-align: center; padding: 24px; color: #80a89d; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="logo">🎬 Gasape<span>films</span></div>
+            <h1>Bienvenue, {{ user.username }} ! 🎉</h1>
+            <p>Votre compte Gasape films a été créé avec succès. Vous avez désormais accès à des milliers de films, séries et musiques.</p>
+            <p>Pour vérifier votre adresse email et activer toutes les fonctionnalités, cliquez sur le bouton ci-dessous :</p>
+            <a href="{{ verify_url }}" class="btn">✅ Vérifier mon email</a>
+            <p style="margin-top:32px;font-size:14px;">Si vous n'avez pas créé ce compte, ignorez simplement cet email.</p>
+        </div>
+        <div class="footer">
+            <p>&copy; {{ current_year if current_year else '2024' }} Gasape films. Tous droits réservés.</p>
+            <p>Vous recevez cet email car vous vous êtes inscrit sur Gasape films.</p>
+        </div>
+    </div>
+</body>
+</html>

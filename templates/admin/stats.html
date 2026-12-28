@@ -1,0 +1,166 @@
+{% extends 'admin/base.html' %}
+{% block title %}Statistiques{% endblock %}
+{% block breadcrumb %}Statistiques{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">
+    <h1>Statistiques</h1>
+    <p>Vue d'ensemble des performances de la plateforme</p>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="stats-grid">
+  <div class="stat-card blue">
+    <div class="stat-icon blue"><i class="fas fa-eye"></i></div>
+    <div class="stat-info">
+      <div class="stat-number blue">{{ stats.total_views }}</div>
+      <div class="stat-label">Vues totales</div>
+    </div>
+  </div>
+  <div class="stat-card teal">
+    <div class="stat-icon teal"><i class="fas fa-headphones"></i></div>
+    <div class="stat-info">
+      <div class="stat-number teal">{{ stats.total_plays }}</div>
+      <div class="stat-label">Écoutes musicales</div>
+    </div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-icon orange"><i class="fas fa-user-plus"></i></div>
+    <div class="stat-info">
+      <div class="stat-number orange">{{ stats.new_users }}</div>
+      <div class="stat-label">Nouveaux (30 jours)</div>
+    </div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-icon red"><i class="fas fa-euro-sign"></i></div>
+    <div class="stat-info">
+      <div class="stat-number red">{{ stats.revenue|round(0)|int }}€</div>
+      <div class="stat-label">Revenus estimés</div>
+    </div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-bottom:20px;">
+
+  <!-- Activité journalière simulée -->
+  <div class="chart-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <h3><i class="fas fa-chart-bar" style="color:var(--primary-light);margin-right:8px;"></i>Activité (30 jours)</h3>
+      <div style="display:flex;gap:16px;font-size:0.78rem;">
+        <span><span style="width:10px;height:3px;background:var(--primary);border-radius:2px;display:inline-block;vertical-align:middle;margin-right:4px;"></span>Vues</span>
+        <span><span style="width:10px;height:3px;background:var(--accent);border-radius:2px;display:inline-block;vertical-align:middle;margin-right:4px;"></span>Écoutes</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:flex-end;gap:4px;height:120px;" id="actChart">
+      {% for i in range(30) %}
+      <div style="flex:1;display:flex;flex-direction:column-reverse;gap:2px;height:100%;">
+        <div class="chart-bar-v" style="background:rgba(124,92,252,0.3);border-radius:2px 2px 0 0;height:{{ range(10,100)|random }}%;transition:0.2s;" onmouseover="this.style.background='var(--primary)'" onmouseout="this.style.background='rgba(124,92,252,0.3)'"></div>
+      </div>
+      {% endfor %}
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:0.7rem;color:var(--text-muted);">
+      <span>J-30</span><span>J-20</span><span>J-10</span><span>Aujourd'hui</span>
+    </div>
+  </div>
+
+  <!-- Répartition plans -->
+  <div class="chart-card">
+    <h3 style="margin-bottom:20px;"><i class="fas fa-users" style="color:var(--warning);margin-right:8px;"></i>Répartition utilisateurs</h3>
+    {% set total = [stats.users, 1]|max %}
+    {% set free_count = stats.users - stats.premium_users %}
+    {% for name, count, color in [
+      ('Gratuit', free_count, 'var(--accent)'),
+      ('Premium', stats.premium_users, 'var(--warning)'),
+      ('Family', stats.family_users, 'var(--success)'),
+      ('Basic', stats.basic_users, 'var(--primary-light)'),
+    ] %}
+    {% if count > 0 %}
+    <div style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+        <span style="font-size:0.85rem;color:var(--text-secondary);">{{ name }}</span>
+        <span style="font-size:0.85rem;font-weight:700;color:{{ color }};">{{ count }} ({{ (count / total * 100)|int }}%)</span>
+      </div>
+      <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden;">
+        <div style="height:100%;width:{{ [(count / total * 100)|int, 100]|min }}%;background:{{ color }};border-radius:4px;transition:width 1s ease;"></div>
+      </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div style="text-align:center;">
+        <div style="font-size:1.4rem;font-weight:800;font-family:var(--font-display);color:var(--primary-light);">{{ stats.movies }}</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">Films</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:1.4rem;font-weight:800;font-family:var(--font-display);color:var(--accent);">{{ stats.tracks }}</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">Pistes</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Top Content -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+  <div class="table-card">
+    <div class="table-header">
+      <h3><i class="fas fa-fire" style="color:var(--danger);margin-right:8px;"></i>Top 10 Films</h3>
+    </div>
+    <table class="admin-table">
+      <thead><tr><th>#</th><th>Film</th><th>Vues</th><th>Note</th></tr></thead>
+      <tbody>
+        {% for movie in top_movies %}
+        <tr>
+          <td style="color:var(--text-muted);font-weight:700;">{{ loop.index }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <img src="{{ movie.poster or 'https://picsum.photos/seed/' ~ movie.id ~ '/60/90' }}" style="width:28px;height:42px;object-fit:cover;border-radius:4px;flex-shrink:0;">
+              <div>
+                <div style="font-size:0.85rem;font-weight:600;">{{ movie.title }}</div>
+                <div style="font-size:0.72rem;color:var(--text-muted);">{{ movie.year }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="color:var(--primary-light);font-weight:600;">{{ movie.views_count }}</td>
+          <td style="color:var(--warning);font-weight:700;">⭐ {{ movie.rating }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px;">Aucune donnée</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header">
+      <h3><i class="fas fa-music" style="color:var(--accent);margin-right:8px;"></i>Top 10 Pistes</h3>
+    </div>
+    <table class="admin-table">
+      <thead><tr><th>#</th><th>Piste</th><th>Écoutes</th><th>Accès</th></tr></thead>
+      <tbody>
+        {% for track in top_tracks %}
+        <tr>
+          <td style="color:var(--text-muted);font-weight:700;">{{ loop.index }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <img src="{{ track.cover or 'https://picsum.photos/seed/t' ~ track.id ~ '/60/60' }}" style="width:36px;height:36px;object-fit:cover;border-radius:6px;flex-shrink:0;">
+              <div>
+                <div style="font-size:0.85rem;font-weight:600;">{{ track.title }}</div>
+                <div style="font-size:0.72rem;color:var(--text-muted);">{{ track.artist.name if track.artist else '—' }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="color:var(--accent);font-weight:600;">{{ track.play_count }}</td>
+          <td><span class="status-dot {{ 'premium' if track.access_type == 'premium' else 'free' }}">{{ 'Premium' if track.access_type == 'premium' else 'Gratuit' }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px;">Aucune donnée</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

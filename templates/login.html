@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+{% block title %}Connexion - StreamVault{% endblock %}
+{% block nav_class %}scrolled{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card">
+        <a href="{{ url_for('main.index') }}" class="logo">
+            <i class="fas fa-play-circle"></i>
+            <span>Stream<span class="accent">Vault</span></span>
+        </a>
+
+        <div class="auth-tabs">
+            <button type="button" class="auth-tab active" data-tab="login" onclick="switchTab('login')">Connexion</button>
+            <button type="button" class="auth-tab" data-tab="signup" onclick="switchTab('signup')">Inscription</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="loginForm" class="auth-form">
+            <div class="form-group">
+                <label for="loginEmail">Adresse email</label>
+                <input type="email" id="loginEmail" class="form-input" placeholder="votre@email.com" required>
+            </div>
+            <div class="form-group">
+                <label for="loginPassword">Mot de passe</label>
+                <input type="password" id="loginPassword" class="form-input" placeholder="••••••••" required>
+            </div>
+            <div class="form-options">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="rememberMe" checked> Se souvenir de moi
+                </label>
+                <a href="#" onclick="showForgotPassword()">Mot de passe oublié ?</a>
+            </div>
+            <button type="submit" class="btn btn-primary" id="loginBtn">
+                <i class="fas fa-sign-in-alt"></i> Se connecter
+            </button>
+        </form>
+
+        <!-- Signup Form -->
+        <form id="signupForm" class="auth-form" style="display:none;">
+            <div class="form-group">
+                <label for="signupName">Nom d'utilisateur</label>
+                <input type="text" id="signupName" class="form-input" placeholder="MonPseudo" required minlength="3">
+            </div>
+            <div class="form-group">
+                <label for="signupEmail">Adresse email</label>
+                <input type="email" id="signupEmail" class="form-input" placeholder="votre@email.com" required>
+            </div>
+            <div class="form-group">
+                <label for="signupPassword">Mot de passe</label>
+                <input type="password" id="signupPassword" class="form-input" placeholder="Min. 8 caractères, 1 majuscule, 1 chiffre" required minlength="8">
+                <div id="passwordStrength" style="margin-top:8px;"></div>
+            </div>
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" required id="acceptTerms">
+                    J'accepte les <a href="#" style="color:var(--primary-light)">conditions d'utilisation</a>
+                </label>
+            </div>
+            <button type="submit" class="btn btn-primary" id="signupBtn">
+                <i class="fas fa-user-plus"></i> Créer mon compte
+            </button>
+        </form>
+
+        <!-- Forgot Password Form -->
+        <form id="forgotForm" class="auth-form" style="display:none;">
+            <div style="text-align:center;margin-bottom:24px;">
+                <i class="fas fa-envelope" style="font-size:2rem;color:var(--primary);margin-bottom:12px;"></i>
+                <h3>Mot de passe oublié</h3>
+                <p style="color:var(--text-secondary);font-size:0.9rem;">Entrez votre email pour recevoir un lien de réinitialisation.</p>
+            </div>
+            <div class="form-group">
+                <label for="forgotEmail">Adresse email</label>
+                <input type="email" id="forgotEmail" class="form-input" placeholder="votre@email.com" required>
+            </div>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-paper-plane"></i> Envoyer le lien
+            </button>
+            <div style="text-align:center;margin-top:16px;">
+                <a href="#" onclick="switchTab('login')" style="color:var(--primary-light);font-size:0.9rem;">
+                    <i class="fas fa-arrow-left"></i> Retour à la connexion
+                </a>
+            </div>
+        </form>
+
+        <div class="auth-divider" id="authDivider">ou continuer avec</div>
+
+        <div class="social-auth" id="socialAuth">
+            <button type="button" onclick="socialLogin('google')"><i class="fab fa-google"></i></button>
+            <button type="button" onclick="socialLogin('facebook')"><i class="fab fa-facebook-f"></i></button>
+            <button type="button" onclick="socialLogin('apple')"><i class="fab fa-apple"></i></button>
+            <button type="button" onclick="socialLogin('twitter')"><i class="fab fa-twitter"></i></button>
+        </div>
+
+        <div class="auth-footer" id="authFooter">
+            En vous inscrivant, vous bénéficiez d'un accès gratuit immédiat.<br>
+            <a href="{{ url_for('main.pricing_page') }}">Voir les plans Premium →</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function switchTab(tab) {
+    document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+    document.querySelector(`.auth-tab[data-tab="${tab}"]`)?.classList.add('active');
+
+    document.querySelectorAll('.auth-form').forEach(f => f.style.display = 'none');
+
+    const formMap = { login: 'loginForm', signup: 'signupForm', forgot: 'forgotForm' };
+    document.getElementById(formMap[tab]).style.display = 'block';
+
+    const extras = ['authDivider', 'socialAuth', 'authFooter'];
+    extras.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = tab === 'forgot' ? 'none' : '';
+    });
+}
+
+function showForgotPassword() {
+    switchTab('forgot');
+}
+
+// Login
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('loginBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Connexion...';
+
+    try {
+        const data = await API.post('/auth/api/login', {
+            email: document.getElementById('loginEmail').value,
+            password: document.getElementById('loginPassword').value,
+            remember: document.getElementById('rememberMe').checked
+        });
+        showToast('✅ ' + data.message, 'success');
+        setTimeout(() => window.location.href = '/', 1000);
+    } catch (error) {
+        showToast(error.message, 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Se connecter';
+    }
+});
+
+// Signup
+document.getElementById('signupForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('signupBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Inscription...';
+
+    try {
+        const data = await API.post('/auth/api/register', {
+            username: document.getElementById('signupName').value,
+            email: document.getElementById('signupEmail').value,
+            password: document.getElementById('signupPassword').value,
+        });
+        showToast('✅ ' + data.message, 'success');
+        setTimeout(() => window.location.href = '/', 1500);
+    } catch (error) {
+        showToast(error.message, 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-user-plus"></i> Créer mon compte';
+    }
+});
+
+// Forgot Password
+document.getElementById('forgotForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+        const data = await API.post('/auth/api/forgot-password', {
+            email: document.getElementById('forgotEmail').value
+        });
+        showToast('📧 ' + data.message, 'success');
+    } catch (error) {
+        showToast(error.message, 'error');
+    }
+});
+
+// Password strength
+document.getElementById('signupPassword')?.addEventListener('input', (e) => {
+    const password = e.target.value;
+    const el = document.getElementById('passwordStrength');
+    let strength = 0;
+    if (password.length >= 8) strength++;
+    if (/[A-Z]/.test(password)) strength++;
+    if (/[a-z]/.test(password)) strength++;
+    if (/[0-9]/.test(password)) strength++;
+    if (/[^A-Za-z0-9]/.test(password)) strength++;
+
+    const colors = ['var(--danger)', 'var(--danger)', 'var(--warning)', 'var(--success)', 'var(--accent)'];
+    const labels = ['Très faible', 'Faible', 'Moyen', 'Fort', 'Excellent'];
+    const pct = (strength / 5) * 100;
+
+    if (password.length > 0) {
+        el.innerHTML = `
+            <div style="height:4px;background:var(--border);border-radius:2px;overflow:hidden;">
+                <div style="height:100%;width:${pct}%;background:${colors[strength-1] || colors[0]};transition:all 0.3s;border-radius:2px;"></div>
+            </div>
+            <span style="font-size:0.75rem;color:${colors[strength-1] || colors[0]};margin-top:4px;display:block;">${labels[strength-1] || labels[0]}</span>
+        `;
+    } else {
+        el.innerHTML = '';
+    }
+});
+
+function socialLogin(provider) {
+    showToast(`Connexion ${provider}... (bientôt disponible)`, 'info');
+}
+</script>
+{% endblock %}

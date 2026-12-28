@@ -1,0 +1,357 @@
+{% extends 'base.html' %}
+{% block title %}{{ movie.title }} - Gasape films{% endblock %}
+{% block nav_class %}scrolled{% endblock %}
+{% block description %}{{ movie.description[:160] if movie.description else movie.title }}{% endblock %}
+
+{% block content %}
+<section class="player-page">
+  <div class="container">
+
+    <!-- VIDEO PLAYER -->
+    <div class="video-player-container" id="videoContainer" style="position:relative;">
+      {% if movie.access_type == 'premium' and (not current_user.is_authenticated or not current_user.is_premium) %}
+      <div class="video-player-placeholder">
+        <i class="fas fa-lock" style="color:var(--warning);font-size:3.5rem;"></i>
+        <p style="color:var(--text-secondary);font-size:1rem;font-weight:600;">Contenu Premium</p>
+        <p style="color:var(--text-muted);font-size:0.85rem;">Passez à Premium pour regarder en {{ movie.quality }}</p>
+        <a href="{{ url_for('main.pricing_page') }}" class="btn btn-primary btn-sm" style="margin-top:12px;">
+          <i class="fas fa-crown"></i> Passer Premium
+        </a>
+      </div>
+      {% elif movie.video_file %}
+      <video id="videoPlayer" controls preload="metadata" style="width:100%;height:100%;background:#000;">
+        <source src="/api/stream/video/{{ movie.id }}" type="video/mp4">
+      </video>
+      <!-- Quality Selector Overlay -->
+      <div class="stream-overlay">
+        <div id="qualitySelector" style="display:flex;gap:6px;">
+          <button class="quality-btn active" data-quality="Auto">Auto</button>
+          {% if movie.quality == '4K' or movie.quality == 'FHD' %}
+          <button class="quality-btn" data-quality="1080p">1080p</button>
+          {% endif %}
+          {% if movie.quality == '4K' %}
+          <button class="quality-btn" data-quality="4K">4K</button>
+          {% endif %}
+          <button class="quality-btn" data-quality="720p">720p</button>
+          <button class="quality-btn" data-quality="480p">480p</button>
+        </div>
+      </div>
+      {% else %}
+      <div class="video-player-placeholder">
+        <i class="fas fa-play-circle" id="playVideoBtn" style="font-size:4rem;cursor:pointer;background:var(--gradient-primary);-webkit-background-clip:text;-webkit-text-fill-color:transparent;"></i>
+        <p style="color:var(--text-secondary);">Lecture démo</p>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <span class="badge badge-hd">{{ movie.quality }}</span>
+          {% if movie.access_type == 'premium' %}
+            <span class="badge badge-premium"><i class="fas fa-crown"></i> Premium</span>
+          {% else %}
+            <span class="badge badge-free">Gratuit</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- PLAYER INFO + LIVE CHAT (2-column layout on desktop) -->
+    <div style="display:grid;grid-template-columns:1fr 340px;gap:28px;align-items:start;" class="player-grid">
+
+      <!-- LEFT: Movie Info -->
+      <div class="player-info">
+        <h1>
+          {{ movie.title }}
+          {% if movie.year == 2024 %}<span class="badge badge-new" style="font-size:0.7rem;vertical-align:middle;">Nouveau</span>{% endif %}
+        </h1>
+
+        <div class="movie-meta" style="font-size:0.9rem;gap:12px;margin-top:10px;flex-wrap:wrap;">
+          <span class="rating"><i class="fas fa-star"></i> {{ movie.rating }}/10</span>
+          <span>{{ movie.year }}</span>
+          {% for genre in movie.genres %}<span>{{ genre.name }}</span>{% endfor %}
+          <span>{{ movie.duration_formatted }}</span>
+          <span class="badge badge-hd">{{ movie.quality }}</span>
+          <span class="badge" style="background:var(--bg-elevated);border:1px solid var(--border);">{{ movie.age_rating }}</span>
+        </div>
+
+        <!-- Actions -->
+        <div class="player-actions">
+          <button class="btn btn-primary btn-sm" id="watchlistBtn" onclick="toggleWatchlist({{ movie.id }}, this)">
+            <i class="fas fa-{% if in_watchlist %}check{% else %}plus{% endif %}"></i>
+            {% if in_watchlist %}Dans la liste{% else %}Ma Liste{% endif %}
+          </button>
+
+          <button class="btn btn-outline btn-sm" onclick="{% if current_user.is_authenticated and current_user.is_premium %}downloadMovie(){% else %}showPremiumModal('téléchargement'){% endif %}">
+            <i class="fas fa-download"></i> Télécharger
+          </button>
+
+          <button class="btn btn-outline btn-sm" onclick="shareMovie()">
+            <i class="fas fa-share-alt"></i> Partager
+          </button>
+
+          <button class="btn btn-outline btn-sm" id="likeBtn" onclick="likeMovie()">
+            <i class="fas fa-thumbs-up"></i> J'aime
+          </button>
+        </div>
+
+        <!-- Description -->
+        <div class="player-description" style="margin-top:24px;">
+          <h3 style="margin-bottom:12px;">Synopsis</h3>
+          <p>{{ movie.description or 'Aucune description disponible.' }}</p>
+
+          <div style="margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;">
+            {% if movie.director %}
+            <div>
+              <strong style="color:var(--text-muted);font-size:0.8rem;display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.5px;">Réalisateur</strong>
+              <p style="font-size:0.9rem;">{{ movie.director }}</p>
+            </div>
+            {% endif %}
+            {% if movie.actors %}
+            <div>
+              <strong style="color:var(--text-muted);font-size:0.8rem;display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.5px;">Acteurs</strong>
+              <p style="font-size:0.9rem;">{{ movie.actors|map(attribute='name')|join(', ') }}</p>
+            </div>
+            {% endif %}
+            <div>
+              <strong style="color:var(--text-muted);font-size:0.8rem;display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.5px;">Genre</strong>
+              <p style="font-size:0.9rem;">{{ movie.genres|map(attribute='name')|join(', ') or 'N/A' }}</p>
+            </div>
+            <div>
+              <strong style="color:var(--text-muted);font-size:0.8rem;display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.5px;">Langue</strong>
+              <p style="font-size:0.9rem;">{{ movie.language|upper }}</p>
+            </div>
+            {% if movie.subtitles %}
+            <div>
+              <strong style="color:var(--text-muted);font-size:0.8rem;display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.5px;">Sous-titres</strong>
+              <p style="font-size:0.9rem;">{{ movie.subtitles.upper().replace(',', ', ') }}</p>
+            </div>
+            {% endif %}
+            <div>
+              <strong style="color:var(--text-muted);font-size:0.8rem;display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.5px;">Vues</strong>
+              <p style="font-size:0.9rem;">{{ '{:,}'.format(movie.views_count).replace(',', ' ') }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Episodes (series) -->
+        {% if movie.content_type == 'series' and movie.episodes.count() > 0 %}
+        <div style="margin-top:40px;">
+          <h3 style="margin-bottom:16px;"><i class="fas fa-list-ol" style="color:var(--primary);margin-right:8px;"></i> Épisodes</h3>
+          <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;">
+            {% for episode in movie.episodes.order_by('season', 'episode_number').all() %}
+            <div style="display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.03);cursor:pointer;transition:var(--transition);"
+                 onmouseover="this.style.background='rgba(124,92,252,0.05)'" onmouseout="this.style.background='transparent'">
+              <div style="width:44px;text-align:center;color:var(--text-muted);font-weight:700;font-size:0.8rem;">S{{ episode.season }}<br>E{{ episode.episode_number }}</div>
+              {% if episode.thumbnail %}
+              <img src="{{ episode.thumbnail }}" style="width:100px;height:56px;object-fit:cover;border-radius:6px;">
+              {% endif %}
+              <div style="flex:1;">
+                <div style="font-weight:600;font-size:0.9rem;">{{ episode.title }}</div>
+                {% if episode.description %}
+                <div style="color:var(--text-muted);font-size:0.8rem;margin-top:2px;">{{ episode.description[:80] }}...</div>
+                {% endif %}
+              </div>
+              {% if episode.duration %}<span style="color:var(--text-muted);font-size:0.8rem;">{{ episode.duration }}min</span>{% endif %}
+              <i class="fas fa-play-circle" style="color:var(--primary);font-size:1.2rem;"></i>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Reviews -->
+        <div style="margin-top:40px;" id="reviewsSection">
+          <h3 style="margin-bottom:20px;">
+            <i class="fas fa-comments" style="color:var(--accent);margin-right:8px;"></i> Avis ({{ movie.votes_count }})
+          </h3>
+
+          {% if current_user.is_authenticated %}
+          <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;margin-bottom:20px;">
+            <h4 style="margin-bottom:14px;font-size:0.95rem;">Donner mon avis</h4>
+            <form id="reviewForm" onsubmit="handleReviewSubmit(event)">
+              <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;">
+                {% for i in range(1, 11) %}
+                <button type="button" class="rating-star" data-rating="{{ i }}" onclick="selectRating({{ i }})"
+                        style="background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-muted);width:34px;height:34px;border-radius:8px;cursor:pointer;font-weight:700;font-size:0.82rem;transition:var(--transition);">{{ i }}</button>
+                {% endfor %}
+              </div>
+              <input type="hidden" id="reviewRating">
+              <textarea id="reviewComment" placeholder="Votre commentaire (optionnel)..."
+                        style="width:100%;min-height:90px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);padding:12px;color:var(--text-primary);font-size:0.9rem;resize:vertical;outline:none;font-family:var(--font-body);margin-bottom:12px;transition:var(--transition);"
+                        onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border)'"></textarea>
+              <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-paper-plane"></i> Publier</button>
+            </form>
+          </div>
+          {% endif %}
+
+          <div id="reviewsList">
+            {% for review in reviews %}
+            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:10px;">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                <div style="width:38px;height:38px;border-radius:50%;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;font-weight:800;color:white;font-size:0.9rem;">
+                  {{ review.user.username[0]|upper }}
+                </div>
+                <div style="flex:1;">
+                  <div style="font-weight:700;font-size:0.9rem;">{{ review.user.username }}</div>
+                  <div style="font-size:0.75rem;color:var(--text-muted);">{{ review.created_at.strftime('%d/%m/%Y') }}</div>
+                </div>
+                <span style="background:var(--bg-elevated);padding:4px 12px;border-radius:50px;font-weight:700;color:var(--warning);font-size:0.85rem;">
+                  <i class="fas fa-star"></i> {{ review.rating }}/10
+                </span>
+              </div>
+              {% if review.comment %}
+              <p style="color:var(--text-secondary);line-height:1.6;font-size:0.9rem;">{{ review.comment }}</p>
+              {% endif %}
+            </div>
+            {% endfor %}
+            {% if reviews|length == 0 %}
+            <p style="color:var(--text-muted);text-align:center;padding:32px;">Aucun avis. Soyez le premier !</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Live Chat -->
+      <div>
+        <div class="live-chat" id="liveChat" data-movie-id="{{ movie.id }}">
+          <div class="live-chat-header">
+            <h4><i class="fas fa-comments" style="color:var(--accent);margin-right:6px;"></i> Chat Live</h4>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <span style="font-size:0.75rem;color:var(--text-muted);"><i class="fas fa-eye" style="margin-right:4px;"></i><span id="viewerCount">0 spectateurs</span></span>
+              <div class="live-indicator"><div class="live-dot"></div> LIVE</div>
+            </div>
+          </div>
+          <div class="live-chat-messages" id="chatMessages">
+            <!-- Messages injectés par JS via SSE -->
+            <div style="text-align:center;padding:32px 16px;color:var(--text-muted);">
+              <i class="fas fa-satellite-dish" style="font-size:1.5rem;margin-bottom:8px;display:block;"></i>
+              <p style="font-size:0.82rem;">Connexion au chat...</p>
+            </div>
+          </div>
+          <div class="live-chat-input">
+            {% if current_user.is_authenticated %}
+            <input type="text" id="chatInput" placeholder="Votre message..." maxlength="300">
+            <button id="chatSendBtn"><i class="fas fa-paper-plane"></i></button>
+            {% else %}
+            <a href="{{ url_for('auth.login_page') }}" style="flex:1;text-align:center;font-size:0.82rem;color:var(--primary-light);">
+              <i class="fas fa-sign-in-alt"></i> Connectez-vous pour participer
+            </a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIMILAR MOVIES (Recommendations) -->
+    {% if similar_movies %}
+    <div style="margin-top:60px;">
+      <div class="section-header-row">
+        <div><h2 style="font-size:1.4rem;"><i class="fas fa-magic" style="color:var(--primary);margin-right:8px;"></i> Films similaires</h2></div>
+        <a href="{{ url_for('main.movies_page') }}" class="btn btn-outline btn-sm">Voir tout</a>
+      </div>
+      <div class="content-slider">
+        {% for similar in similar_movies %}
+        <div class="movie-card" onclick="window.location='/movie/{{ similar.slug }}'">
+          <div class="movie-poster">
+            <img src="{{ similar.poster or 'https://picsum.photos/seed/' ~ similar.id ~ '/400/600' }}" alt="{{ similar.title }}" loading="lazy">
+            <div class="overlay"><div class="play-overlay-btn"><i class="fas fa-play"></i></div></div>
+            <div class="movie-badges">
+              <span class="badge badge-{% if similar.access_type == 'premium' %}premium{% else %}free{% endif %}">
+                {% if similar.access_type == 'premium' %}<i class="fas fa-crown"></i>{% else %}Gratuit{% endif %}
+              </span>
+            </div>
+            <div class="movie-quality"><span class="badge badge-hd">{{ similar.quality }}</span></div>
+          </div>
+          <div class="movie-info">
+            <h3>{{ similar.title }}</h3>
+            <div class="movie-meta">
+              <span class="rating"><i class="fas fa-star"></i> {{ similar.rating }}</span>
+              <span>{{ similar.year }}</span>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Responsive grid fix -->
+<style>
+@media (max-width: 900px) {
+  .player-grid { grid-template-columns: 1fr !important; }
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let selectedRating = 0;
+
+function selectRating(value) {
+  selectedRating = value;
+  document.getElementById('reviewRating').value = value;
+  document.querySelectorAll('.rating-star').forEach(btn => {
+    const r = parseInt(btn.dataset.rating);
+    if (r <= value) {
+      btn.style.background = 'var(--warning)';
+      btn.style.color = '#000';
+      btn.style.borderColor = 'var(--warning)';
+    } else {
+      btn.style.background = 'var(--bg-elevated)';
+      btn.style.color = 'var(--text-muted)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  });
+}
+
+function handleReviewSubmit(e) {
+  e.preventDefault();
+  const rating = document.getElementById('reviewRating').value;
+  const comment = document.getElementById('reviewComment').value;
+  if (!rating) { showToast('Sélectionnez une note', 'warning'); return; }
+  submitReview({{ movie.id }}, parseFloat(rating), comment);
+}
+
+function shareMovie() {
+  const url = window.location.href;
+  if (navigator.share) {
+    navigator.share({ title: '{{ movie.title }}', url });
+  } else {
+    navigator.clipboard.writeText(url).then(() => showToast('🔗 Lien copié !', 'success'));
+  }
+}
+
+function likeMovie() {
+  const btn = document.getElementById('likeBtn');
+  btn.style.borderColor = 'var(--accent)';
+  btn.style.color = 'var(--accent)';
+  showToast('👍 Merci pour votre like !', 'success');
+}
+
+function downloadMovie() {
+  showToast('📥 Téléchargement lancé...', 'success');
+}
+
+// Video progress tracking
+const video = document.getElementById('videoPlayer');
+if (video) {
+  let lastReport = 0;
+  video.addEventListener('timeupdate', () => {
+    if (video.duration) {
+      const progress = (video.currentTime / video.duration) * 100;
+      if (progress - lastReport >= 5) {
+        lastReport = progress;
+        fetch('/api/movies/{{ movie.id }}/progress', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': APP_CONFIG.csrfToken },
+          body: JSON.stringify({ progress })
+        }).catch(() => {});
+      }
+    }
+  });
+}
+
+document.getElementById('playVideoBtn')?.addEventListener('click', () => {
+  showToast('🎬 Lecture en cours... (Démo)', 'success');
+});
+</script>
+{% endblock %}

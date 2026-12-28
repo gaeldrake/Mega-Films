@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Erreur serveur - Gasape films{% endblock %}
+{% block nav_class %}scrolled{% endblock %}
+
+{% block content %}
+<section style="min-height:80vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:120px 24px;">
+    <div>
+        <div style="font-size:8rem;font-weight:900;color:var(--danger);line-height:1;">500</div>
+        <h2 style="font-size:1.8rem;margin:16px 0;">Erreur serveur</h2>
+        <p style="color:var(--text-secondary);margin-bottom:32px;max-width:400px;margin-left:auto;margin-right:auto;">
+            Une erreur inattendue s'est produite. Nos équipes ont été notifiées. Veuillez réessayer plus tard.
+        </p>
+        <a href="{{ url_for('main.index') }}" class="btn btn-primary"><i class="fas fa-home"></i> Retour à l'accueil</a>
+    </div>
+</section>
+{% endblock %}

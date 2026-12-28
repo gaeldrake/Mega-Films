@@ -1,0 +1,335 @@
+"""API REST pour les films et séries."""
+
+from flask import Blueprint, request, jsonify
+from flask_jwt_extended import jwt_required, get_jwt_identity
+from ..models import Movie, Genre, Review, Watchlist, WatchHistory, Episode
+from ..extensions import db, limiter
+from ..middleware.decorators import session_or_jwt_required, premium_required, admin_required
+from ..utils.helpers import paginate_query, save_file
+
+movies_api = Blueprint('movies_api', __name__)
+
+
+@movies_api.route('/', methods=['GET'])
+def get_movies():
+    """Récupère la liste des films avec filtres et pagination."""
+    page = request.args.get('page', 1, type=int)
+    per_page = request.args.get('per_page', 20, type=int)
+    genre = request.args.get('genre', '')
+    access = request.args.get('access', '')
+    content_type = request.args.get('type', '')
+    sort = request.args.get('sort', 'newest')
+    year = request.args.get('year', 0, type=int)
+    quality = request.args.get('quality', '')
+    featured = request.args.get('featured', '', type=str)
+    trending = request.args.get('trending', '', type=str)
+
+    query = Movie.query.filter_by(is_published=True)
+
+    # Filtres
+    if genre:
+        query = query.filter(Movie.genres.any(Genre.slug == genre))
+    if access:
+        query = query.filter_by(access_type=access)
+    if content_type:
+        query = query.filter_by(content_type=content_type)
+    if year:
+        query = query.filter_by(year=year)
+    if quality:
+        query = query.filter_by(quality=quality)
+    if featured == 'true':
+        query = query.filter_by(is_featured=True)
+    if trending == 'true':
+        query = query.filter_by(is_trending=True)
+
+    # Tri
+    sort_map = {
+        'newest': Movie.created_at.desc(),
+        'oldest': Movie.created_at.asc(),
+        'rating': Movie.rating.desc(),
+        'views': Movie.views_count.desc(),
+        'title_asc': Movie.title.asc(),
+        'title_desc': Movie.title.desc(),
+        'year_desc': Movie.year.desc(),
+        'year_asc': Movie.year.asc(),
+    }
+    query = query.order_by(sort_map.get(sort, Movie.created_at.desc()))
+
+    # Pagination
+    result = paginate_query(query, page, per_page)
+
+    return jsonify({
+        'status': 'success',
+        'data': [m.to_dict() for m in result['items']],
+        'pagination': {
+            'total': result['total'],
+            'pages': result['pages'],
+            'current_page': result['current_page'],
+            'per_page': result['per_page'],
+            'has_next': result['has_next'],
+            'has_prev': result['has_prev'],
+        }
+    }), 200
+
+
+@movies_api.route('/trending', methods=['GET'])
+def get_trending():
+    """Récupère les films tendances."""
+    limit = request.args.get('limit', 12, type=int)
+    movies = Movie.query.filter_by(
+        is_published=True, is_trending=True
+    ).order_by(Movie.views_count.desc()).limit(limit).all()
+
+    return jsonify({
+        'status': 'success',
+        'data': [m.to_dict() for m in movies]
+    }), 200
+
+
+@movies_api.route('/featured', methods=['GET'])
+def get_featured():
+    """Récupère les films mis en avant."""
+    movies = Movie.query.filter_by(
+        is_published=True, is_featured=True
+    ).limit(6).all()
+
+    return jsonify({
+        'status': 'success',
+        'data': [m.to_dict() for m in movies]
+    }), 200
+
+
+@movies_api.route('/<int:movie_id>', methods=['GET'])
+def get_movie(movie_id):
+    """Récupère les détails d'un film."""
+    movie = Movie.query.get_or_404(movie_id)
+
+    # Incrémenter les vues
+    movie.views_count += 1
+    db.session.commit()
+
+    # Épisodes si c'est une série
+    episodes = []
+    if movie.content_type == 'series':
+        episodes = [e.to_dict() for e in movie.episodes.order_by(
+            Episode.season, Episode.episode_number
+        ).all()]
+
+    data = movie.to_dict(detail=True)
+    data['episodes'] = episodes
+
+    return jsonify({'status': 'success', 'data': data}), 200
+
+
+@movies_api.route('/<int:movie_id>/reviews', methods=['GET'])
+def get_movie_reviews(movie_id):
+    """Récupère les avis d'un film."""
+    movie = Movie.query.get_or_404(movie_id)
+    page = request.args.get('page', 1, type=int)
+
+    reviews = movie.reviews.filter_by(is_approved=True).order_by(
+        Review.created_at.desc()
+    )
+    result = paginate_query(reviews, page, 10)
+
+    return jsonify({
+        'status': 'success',
+        'data': [r.to_dict() for r in result['items']],
+        'pagination': {
+            'total': result['total'],
+            'pages': result['pages'],
+            'current_page': result['current_page'],
+        }
+    }), 200
+
+
+@movies_api.route('/<int:movie_id>/reviews', methods=['POST'])
+@session_or_jwt_required
+def add_review(movie_id):
+    """Ajoute un avis sur un film."""
+    user_id = get_jwt_identity()
+    movie = Movie.query.get_or_404(movie_id)
+    data = request.get_json()
+
+    rating = data.get('rating')
+    comment = data.get('comment', '').strip()
+
+    if not rating or not (1 <= float(rating) <= 10):
+        return jsonify({'status': 'error', 'message': 'Note entre 1 et 10 requise'}), 400
+
+    # Vérifier si l'utilisateur a déjà laissé un avis
+    existing = Review.query.filter_by(user_id=user_id, movie_id=movie_id).first()
+    if existing:
+        existing.rating = float(rating)
+        existing.comment = comment
+    else:
+        review = Review(
+            user_id=user_id,
+            movie_id=movie_id,
+            rating=float(rating),
+            comment=comment
+        )
+        db.session.add(review)
+
+    # Recalculer la note du film
+    all_reviews = Review.query.filter_by(movie_id=movie_id).all()
+    movie.rating = sum(r.rating for r in all_reviews) / len(all_reviews)
+    movie.votes_count = len(all_reviews)
+
+    db.session.commit()
+
+    return jsonify({
+        'status': 'success',
+        'message': 'Avis enregistré !'
+    }), 201
+
+
+@movies_api.route('/<int:movie_id>/watchlist', methods=['POST'])
+@session_or_jwt_required
+def toggle_watchlist(movie_id):
+    """Ajoute ou retire un film de la watchlist."""
+    user_id = get_jwt_identity()
+    Movie.query.get_or_404(movie_id)
+
+    existing = Watchlist.query.filter_by(user_id=user_id, movie_id=movie_id).first()
+
+    if existing:
+        db.session.delete(existing)
+        db.session.commit()
+        return jsonify({'status': 'success', 'message': 'Retiré de la liste', 'in_watchlist': False}), 200
+
+    watchlist_item = Watchlist(user_id=user_id, movie_id=movie_id)
+    db.session.add(watchlist_item)
+    db.session.commit()
+
+    return jsonify({'status': 'success', 'message': 'Ajouté à la liste', 'in_watchlist': True}), 201
+
+
+@movies_api.route('/<int:movie_id>/progress', methods=['POST'])
+@session_or_jwt_required
+def update_progress(movie_id):
+    """Met à jour la progression de visionnage."""
+    user_id = get_jwt_identity()
+    data = request.get_json()
+    progress = data.get('progress', 0)
+
+    history = WatchHistory.query.filter_by(
+        user_id=user_id, movie_id=movie_id
+    ).first()
+
+    if history:
+        history.progress = progress
+        history.watched_at = db.func.now()
+    else:
+        history = WatchHistory(
+            user_id=user_id,
+            movie_id=movie_id,
+            progress=progress
+        )
+        db.session.add(history)
+
+    db.session.commit()
+    return jsonify({'status': 'success'}), 200
+
+
+@movies_api.route('/genres', methods=['GET'])
+def get_genres():
+    """Récupère tous les genres."""
+    genres = Genre.query.order_by(Genre.name).all()
+    return jsonify({
+        'status': 'success',
+        'data': [g.to_dict() for g in genres]
+    }), 200
+
+
+# ===== ADMIN CRUD =====
+
+@movies_api.route('/', methods=['POST'])
+@admin_required
+def create_movie():
+    """Crée un nouveau film (Admin)."""
+    data = request.form.to_dict()
+
+    movie = Movie(
+        title=data.get('title'),
+        description=data.get('description', ''),
+        year=int(data.get('year', 2024)),
+        duration=int(data.get('duration', 0)),
+        director=data.get('director', ''),
+        quality=data.get('quality', 'HD'),
+        access_type=data.get('access_type', 'free'),
+        content_type=data.get('content_type', 'movie'),
+        language=data.get('language', 'fr'),
+        age_rating=data.get('age_rating', 'PG'),
+    )
+
+    # Upload poster
+    if 'poster' in request.files:
+        poster_path = save_file(request.files['poster'], 'posters', 'image', (400, 600))
+        movie.poster = poster_path
+
+    # Upload backdrop
+    if 'backdrop' in request.files:
+        backdrop_path = save_file(request.files['backdrop'], 'posters', 'image', (1920, 1080))
+        movie.backdrop = backdrop_path
+
+    # Genres
+    genre_ids = request.form.getlist('genres')
+    for gid in genre_ids:
+        genre = Genre.query.get(int(gid))
+        if genre:
+            movie.genres.append(genre)
+
+    db.session.add(movie)
+    db.session.commit()
+
+    return jsonify({
+        'status': 'success',
+        'message': 'Film créé avec succès',
+        'data': movie.to_dict(detail=True)
+    }), 201
+
+
+@movies_api.route('/<int:movie_id>', methods=['PUT'])
+@admin_required
+def update_movie(movie_id):
+    """Met à jour un film (Admin)."""
+    movie = Movie.query.get_or_404(movie_id)
+    data = request.form.to_dict() if request.form else request.get_json()
+
+    updatable = [
+        'title', 'description', 'year', 'duration', 'director',
+        'quality', 'access_type', 'content_type', 'language',
+        'age_rating', 'trailer_url', 'is_published', 'is_featured', 'is_trending'
+    ]
+
+    for field in updatable:
+        if field in data:
+            value = data[field]
+            if field in ('year', 'duration'):
+                value = int(value)
+            elif field in ('is_published', 'is_featured', 'is_trending'):
+                value = value in ('true', 'True', True, '1')
+            setattr(movie, field, value)
+
+    if request.files and 'poster' in request.files:
+        movie.poster = save_file(request.files['poster'], 'posters', 'image', (400, 600))
+
+    db.session.commit()
+
+    return jsonify({
+        'status': 'success',
+        'message': 'Film mis à jour',
+        'data': movie.to_dict(detail=True)
+    }), 200
+
+
+@movies_api.route('/<int:movie_id>', methods=['DELETE'])
+@admin_required
+def delete_movie(movie_id):
+    """Supprime un film (Admin)."""
+    movie = Movie.query.get_or_404(movie_id)
+    db.session.delete(movie)
+    db.session.commit()
+
+    return jsonify({'status': 'success', 'message': 'Film supprimé'}), 200

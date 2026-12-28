@@ -1,0 +1,284 @@
+{% extends 'admin/base.html' %}
+{% block title %}Paramètres{% endblock %}
+{% block breadcrumb %}Paramètres{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">
+    <h1>Paramètres</h1>
+    <p>Configuration générale de la plateforme Gasape films</p>
+  </div>
+  <button class="btn btn-primary" onclick="adminToast('Enregistrement en cours...', 'info')">
+    <i class="fas fa-save"></i> Enregistrer tout
+  </button>
+</div>
+
+<div class="tabs" style="margin-bottom:24px;">
+  <button class="tab active" onclick="switchSettingsTab('general', this)"><i class="fas fa-cog"></i> Général</button>
+  <button class="tab" onclick="switchSettingsTab('plans', this)"><i class="fas fa-crown"></i> Plans & Prix</button>
+  <button class="tab" onclick="switchSettingsTab('email', this)"><i class="fas fa-envelope"></i> Email</button>
+  <button class="tab" onclick="switchSettingsTab('security', this)"><i class="fas fa-shield-alt"></i> Sécurité</button>
+  <button class="tab" onclick="switchSettingsTab('database', this)"><i class="fas fa-database"></i> Base de données</button>
+</div>
+
+<!-- GÉNÉRAL -->
+<div id="settings-general">
+  <div class="form-panel">
+    <div class="form-panel-header"><i class="fas fa-info-circle"></i><h3>Informations de la plateforme</h3></div>
+    <div class="form-panel-body">
+      <div class="form-grid">
+        <div>
+          <label class="form-label">Nom de la plateforme</label>
+          <input type="text" class="admin-input" value="Gasape films">
+        </div>
+        <div>
+          <label class="form-label">URL du site</label>
+          <input type="text" class="admin-input" value="http://localhost:5000">
+        </div>
+        <div>
+          <label class="form-label">Email de contact</label>
+          <input type="email" class="admin-input" value="contact@gasapefilms.com">
+        </div>
+        <div>
+          <label class="form-label">Langue par défaut</label>
+          <select class="admin-select">
+            <option selected>Français</option>
+            <option>English</option>
+          </select>
+        </div>
+        <div style="grid-column:1/-1;">
+          <label class="form-label">Description</label>
+          <textarea class="admin-textarea" style="min-height:70px;">Films, Séries & Musique en streaming.</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-panel">
+    <div class="form-panel-header"><i class="fas fa-toggle-on"></i><h3>Fonctionnalités</h3></div>
+    <div class="form-panel-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        {% for label, checked in [
+          ('Inscriptions ouvertes', True),
+          ('Mode maintenance', False),
+          ('Chat live', True),
+          ('Notifications SSE', True),
+          ('Téléchargements Premium', True),
+          ('Avis / Commentaires', True),
+          ('Recommandations IA', True),
+          ('Publicités plan gratuit', True),
+        ] %}
+        <label style="display:flex;align-items:center;justify-content:space-between;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;cursor:pointer;">
+          <span style="font-size:0.88rem;font-weight:500;">{{ label }}</span>
+          <input type="checkbox" {% if checked %}checked{% endif %} style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer;">
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="form-panel">
+    <div class="form-panel-header"><i class="fas fa-video"></i><h3>Streaming vidéo</h3></div>
+    <div class="form-panel-body">
+      <div class="form-grid">
+        <div>
+          <label class="form-label">Qualité max (gratuit)</label>
+          <select class="admin-select"><option>480p</option><option selected>720p</option></select>
+        </div>
+        <div>
+          <label class="form-label">Qualité max (premium)</label>
+          <select class="admin-select"><option>1080p</option><option selected>4K</option></select>
+        </div>
+        <div>
+          <label class="form-label">Limite bande passante (gratuit)</label>
+          <input type="text" class="admin-input" value="5 Mbps">
+        </div>
+        <div>
+          <label class="form-label">Session max streaming</label>
+          <input type="text" class="admin-input" value="6 heures">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PLANS -->
+<div id="settings-plans" style="display:none;">
+  <div class="form-panel">
+    <div class="form-panel-header"><i class="fas fa-crown"></i><h3>Tarifs abonnements</h3></div>
+    <div class="form-panel-body">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;">
+        {% for name, key, monthly, color in [
+          ('Gratuit', 'free', '0.00', 'var(--accent)'),
+          ('Basic', 'basic', '4.99', 'var(--primary-light)'),
+          ('Premium', 'premium', '9.99', 'var(--warning)'),
+          ('Family', 'family', '14.99', 'var(--success)'),
+        ] %}
+        <div style="background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+            <div style="width:10px;height:10px;border-radius:50%;background:{{ color }};"></div>
+            <h4>Plan {{ name }}</h4>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div>
+              <label class="form-label">Prix mensuel (€)</label>
+              <input type="number" class="admin-input" value="{{ monthly }}" step="0.01" min="0">
+            </div>
+            {% if key != 'free' %}
+            <div>
+              <label class="form-label">ID Stripe</label>
+              <input type="text" class="admin-input" placeholder="price_xxxxx" style="font-family:monospace;font-size:0.8rem;">
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="form-panel">
+    <div class="form-panel-header"><i class="fab fa-stripe"></i><h3>Configuration Stripe</h3></div>
+    <div class="form-panel-body">
+      <div class="form-grid">
+        <div>
+          <label class="form-label">Clé publique</label>
+          <input type="text" class="admin-input" placeholder="pk_live_..." style="font-family:monospace;font-size:0.82rem;">
+        </div>
+        <div>
+          <label class="form-label">Mode</label>
+          <select class="admin-select"><option>Test (sandbox)</option><option>Live (production)</option></select>
+        </div>
+      </div>
+      <div class="form-hint" style="margin-top:10px;"><i class="fas fa-info-circle" style="color:var(--warning);"></i> Les clés secrètes sont configurées dans le fichier <code style="background:var(--bg-elevated);padding:2px 6px;border-radius:4px;">.env</code></div>
+    </div>
+  </div>
+</div>
+
+<!-- EMAIL -->
+<div id="settings-email" style="display:none;">
+  <div class="form-panel">
+    <div class="form-panel-header"><i class="fas fa-server"></i><h3>Serveur SMTP</h3></div>
+    <div class="form-panel-body">
+      <div class="form-grid">
+        <div>
+          <label class="form-label">Serveur SMTP</label>
+          <input type="text" class="admin-input" placeholder="smtp.gmail.com">
+        </div>
+        <div>
+          <label class="form-label">Port</label>
+          <input type="number" class="admin-input" value="587">
+        </div>
+        <div>
+          <label class="form-label">Nom d'expéditeur</label>
+          <input type="text" class="admin-input" value="Gasape films">
+        </div>
+        <div>
+          <label class="form-label">Email d'expéditeur</label>
+          <input type="email" class="admin-input" placeholder="noreply@gasapefilms.com">
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <button class="btn btn-outline btn-sm" onclick="adminToast('Email de test envoyé !', 'success')">
+          <i class="fas fa-paper-plane"></i> Tester l'envoi
+        </button>
+      </div>
+      <div class="form-hint" style="margin-top:10px;"><i class="fas fa-info-circle" style="color:var(--warning);"></i> Mot de passe SMTP configuré dans <code style="background:var(--bg-elevated);padding:2px 6px;border-radius:4px;">.env</code></div>
+    </div>
+  </div>
+</div>
+
+<!-- SÉCURITÉ -->
+<div id="settings-security" style="display:none;">
+  <div class="form-panel">
+    <div class="form-panel-header"><i class="fas fa-lock"></i><h3>Politique de sécurité</h3></div>
+    <div class="form-panel-body">
+      <div class="form-grid">
+        <div>
+          <label class="form-label">Durée de session (heures)</label>
+          <input type="number" class="admin-input" value="24" min="1">
+        </div>
+        <div>
+          <label class="form-label">Tentatives avant blocage</label>
+          <input type="number" class="admin-input" value="5" min="3">
+        </div>
+        <div>
+          <label class="form-label">Durée blocage (minutes)</label>
+          <input type="number" class="admin-input" value="30" min="5">
+        </div>
+        <div>
+          <label class="form-label">Longueur min. mot de passe</label>
+          <input type="number" class="admin-input" value="8" min="6">
+        </div>
+        <div>
+          <label class="form-label">Rate limit API (req/min)</label>
+          <input type="number" class="admin-input" value="60" min="10">
+        </div>
+        <div>
+          <label class="form-label">Expiration JWT (heures)</label>
+          <input type="number" class="admin-input" value="24" min="1">
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;">
+        {% for label, checked in [
+          ('Vérification email requise', True),
+          ('HTTPS forcé', True),
+          ('Protection CSRF', True),
+          ('Double authentification (2FA)', False),
+        ] %}
+        <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;">
+          <span style="font-size:0.85rem;">{{ label }}</span>
+          <input type="checkbox" {% if checked %}checked{% endif %} style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer;">
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BASE DE DONNÉES -->
+<div id="settings-database" style="display:none;">
+  <div class="form-panel">
+    <div class="form-panel-header"><i class="fas fa-database"></i><h3>État de la base de données</h3></div>
+    <div class="form-panel-body">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:20px;">
+        {% for table, count, color in [
+          ('Utilisateurs', stats.users, 'var(--primary-light)'),
+          ('Films', stats.movies, 'var(--accent)'),
+          ('Pistes', stats.tracks, 'var(--warning)'),
+          ('Avis', stats.reviews, 'var(--success)'),
+        ] %}
+        <div style="background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);padding:18px;text-align:center;">
+          <div style="font-size:1.6rem;font-weight:800;font-family:var(--font-display);color:{{ color }};">{{ count }}</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">{{ table }}</div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" onclick="adminToast('Cache vidé !', 'success')">
+          <i class="fas fa-broom"></i> Vider le cache
+        </button>
+        <button class="btn btn-outline btn-sm" onclick="adminToast('Base de données optimisée !', 'success')">
+          <i class="fas fa-bolt"></i> Optimiser la DB
+        </button>
+        <button class="btn btn-danger btn-sm" onclick="confirmDelete('Supprimer les données orphelines ?', () => adminToast('Nettoyage effectué', 'success'))">
+          <i class="fas fa-trash-alt"></i> Nettoyer orphelins
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function switchSettingsTab(name, btn) {
+  document.querySelectorAll('[id^="settings-"]').forEach(t => t.style.display = 'none');
+  document.getElementById('settings-' + name).style.display = 'block';
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+}
+</script>
+{% endblock %}
