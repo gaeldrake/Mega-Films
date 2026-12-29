@@ -55,7 +55,7 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
         </div>
         <div>
           <label class="form-label">Email de contact</label>
-          <input type="email" class="admin-input" value="contact@megafilms.com">
+          <input type="email" class="admin-input" id="settingsContactEmail" placeholder="Adresse e-mail de contact">
         </div>
         <div>
           <label class="form-label">Langue par défaut</label>
@@ -245,7 +245,7 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
         </div>
         <div>
           <label class="form-label">Email d'expéditeur</label>
-          <input type="email" class="admin-input" placeholder="noreply@megafilms.com">
+          <input type="email" class="admin-input" id="settingsSenderEmail" placeholder="Adresse e-mail d'expéditeur">
         </div>
       </div>
       <div style="margin-top:14px;">

@@ -9,7 +9,7 @@ Aucune logique métier n'est modifiée.
 
 from datetime import timedelta
 
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, current_app, request, jsonify
 from sqlalchemy import func
 
 from ..extensions import db
@@ -164,6 +164,8 @@ def get_admin_settings():
             'movies': Movie.query.count(),
             'tracks': Track.query.count(),
             'reviews': Review.query.count(),
+            'contact_email': current_app.config.get('CONTACT_EMAIL', ''),
+            'mail_default_sender': current_app.config.get('MAIL_DEFAULT_SENDER', ''),
         },
     }), 200
 
