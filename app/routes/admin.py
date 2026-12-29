@@ -1,13 +1,12 @@
 """Panel d'administration."""
 
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, abort
 from flask_login import login_required, current_user
-from ..models import User, Movie, Track, Artist, Genre, Payment, Review, SiteStats
+from ..models import User, Movie, Track, Artist, Genre, Payment, Review
 from ..extensions import db
-from ..middleware.decorators import admin_required
-from ..utils.helpers import save_file
-from ..models import Movie, Track, User, SiteStats
-from datetime import datetime, timedelta
+from ..utils.helpers import save_file, get_object_or_404
+from ..utils.dates import utcnow
+from datetime import timedelta
 from sqlalchemy import func
 
 admin_bp = Blueprint('admin', __name__)
@@ -38,7 +37,7 @@ def dashboard():
     recent_users = User.query.order_by(User.created_at.desc()).limit(10).all()
 
     # Revenus
-    month_start = datetime.utcnow().replace(day=1, hour=0, minute=0, second=0)
+    month_start = utcnow().replace(day=1, hour=0, minute=0, second=0)
     monthly_revenue = db.session.query(
         func.sum(Payment.amount)
     ).filter(
@@ -109,7 +108,7 @@ def admin_add_movie():
 
     genre_ids = request.form.getlist('genres')
     for gid in genre_ids:
-        genre = Genre.query.get(int(gid))
+        genre = db.session.get(Genre, int(gid))
         if genre:
             movie.genres.append(genre)
 
@@ -123,7 +122,7 @@ def admin_add_movie():
 @admin_bp.route('/movies/<int:movie_id>/delete', methods=['POST'])
 def admin_delete_movie(movie_id):
     """Supprime un film."""
-    movie = Movie.query.get_or_404(movie_id)
+    movie = get_object_or_404(Movie, movie_id)
     title = movie.title
     db.session.delete(movie)
     db.session.commit()
@@ -134,7 +133,7 @@ def admin_delete_movie(movie_id):
 @admin_bp.route('/movies/<int:movie_id>/toggle-featured', methods=['POST'])
 def toggle_featured(movie_id):
     """Active/désactive le statut featured."""
-    movie = Movie.query.get_or_404(movie_id)
+    movie = get_object_or_404(Movie, movie_id)
     movie.is_featured = not movie.is_featured
     db.session.commit()
     return jsonify({'status': 'success', 'is_featured': movie.is_featured})
@@ -143,7 +142,7 @@ def toggle_featured(movie_id):
 @admin_bp.route('/movies/<int:movie_id>/toggle-trending', methods=['POST'])
 def toggle_trending(movie_id):
     """Active/désactive le statut trending."""
-    movie = Movie.query.get_or_404(movie_id)
+    movie = get_object_or_404(Movie, movie_id)
     movie.is_trending = not movie.is_trending
     db.session.commit()
     return jsonify({'status': 'success', 'is_trending': movie.is_trending})
@@ -230,7 +229,7 @@ def admin_users():
 @admin_bp.route('/users/<int:user_id>/toggle-active', methods=['POST'])
 def toggle_user_active(user_id):
     """Active/désactive un utilisateur."""
-    user = User.query.get_or_404(user_id)
+    user = get_object_or_404(User, user_id)
     if user.is_admin:
         return jsonify({'status': 'error', 'message': 'Cannot disable admin'}), 400
     user.is_active = not user.is_active
@@ -241,13 +240,13 @@ def toggle_user_active(user_id):
 @admin_bp.route('/users/<int:user_id>/change-plan', methods=['POST'])
 def change_user_plan(user_id):
     """Change le plan d'un utilisateur."""
-    user = User.query.get_or_404(user_id)
+    user = get_object_or_404(User, user_id)
     data = request.get_json()
     new_plan = data.get('plan', 'free')
     if new_plan in ('free', 'premium', 'family'):
         user.plan = new_plan
         if new_plan != 'free':
-            user.subscription_ends_at = datetime.utcnow() + timedelta(days=30)
+            user.subscription_ends_at = utcnow() + timedelta(days=30)
         db.session.commit()
     return jsonify({'status': 'success', 'plan': user.plan})
 
@@ -280,8 +279,7 @@ def admin_stats():
     total_plays = db.session.query(db.func.sum(Track.play_count)).scalar() or 0
 
     # Nouveaux utilisateurs ce mois
-    from datetime import datetime, timedelta
-    month_ago = datetime.utcnow() - timedelta(days=30)
+    month_ago = utcnow() - timedelta(days=30)
     new_users = User.query.filter(User.created_at >= month_ago).count()
 
     stats = {
@@ -316,7 +314,7 @@ def admin_settings():
         'users': User.query.count(),
         'movies': Movie.query.count(),
         'tracks': Track.query.count(),
-        'reviews': 0,  # Review.query.count() si le modèle existe
+        'reviews': Review.query.count(),
     }
 
     return render_template('admin/settings.html', stats=stats)

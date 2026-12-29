@@ -1,7 +1,7 @@
 """Modèles de base de données StreamVault."""
 
-from datetime import datetime, timedelta
 from slugify import slugify
+from .utils.dates import utcnow
 import bcrypt
 from flask_login import UserMixin
 from .extensions import db
@@ -58,8 +58,8 @@ class User(UserMixin, db.Model):
     subscription_ends_at = db.Column(db.DateTime, nullable=True)
 
     # Timestamps
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
+    updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
     last_login = db.Column(db.DateTime, nullable=True)
 
     # Relations
@@ -85,7 +85,7 @@ class User(UserMixin, db.Model):
     def is_premium(self):
         if self.plan in ('premium', 'family'):
             if self.subscription_ends_at:
-                return self.subscription_ends_at > datetime.utcnow()
+                return self.subscription_ends_at > utcnow()
             return True
         return False
 
@@ -101,7 +101,7 @@ class User(UserMixin, db.Model):
             'avatar': self.avatar,
             'plan': self.plan,
             'is_premium': self.is_premium,
-            'created_at': self.created_at.isoformat(),
+            'created_at': self.created_at.isoformat() if self.created_at else None,
         }
         if include_private:
             data.update({
@@ -179,8 +179,8 @@ class Movie(db.Model):
     release_date = db.Column(db.Date, nullable=True)
 
     # Timestamps
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
+    updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
 
     # Relations
     genres = db.relationship('Genre', secondary=movie_genres, backref='movies', lazy='subquery')
@@ -205,9 +205,8 @@ class Movie(db.Model):
 
     @property
     def average_rating(self):
-        if self.votes_count == 0:
-            return 0
-        return round(self.rating / self.votes_count, 1)
+        # `rating` stocke la moyenne (cf. seed et add_review) : ne pas re-diviser.
+        return round(self.rating or 0, 1)
 
     def to_dict(self, detail=False):
         data = {
@@ -370,7 +369,7 @@ class Track(db.Model):
     is_published = db.Column(db.Boolean, default=True)
 
     # Timestamps
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
     release_date = db.Column(db.Date, nullable=True)
 
     # Relations
@@ -423,7 +422,7 @@ class Watchlist(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     movie_id = db.Column(db.Integer, db.ForeignKey('movies.id'), nullable=True)
     track_id = db.Column(db.Integer, db.ForeignKey('tracks.id'), nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
 
     movie = db.relationship('Movie', backref='in_watchlists')
     track = db.relationship('Track', backref='in_watchlists')
@@ -443,8 +442,8 @@ class Review(db.Model):
     rating = db.Column(db.Float, nullable=False)
     comment = db.Column(db.Text, nullable=True)
     is_approved = db.Column(db.Boolean, default=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
+    updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
 
     __table_args__ = (
         db.UniqueConstraint('user_id', 'movie_id', name='unique_user_review'),
@@ -453,7 +452,7 @@ class Review(db.Model):
     def to_dict(self):
         return {
             'id': self.id,
-            'user': {'id': self.user.id, 'username': self.user.username, 'avatar': self.user.avatar},
+            'user': {'id': self.user.id, 'username': self.user.username, 'avatar': self.user.avatar} if self.user else None,
             'rating': self.rating,
             'comment': self.comment,
             'created_at': self.created_at.isoformat(),
@@ -468,7 +467,7 @@ class WatchHistory(db.Model):
     movie_id = db.Column(db.Integer, db.ForeignKey('movies.id'), nullable=True)
     track_id = db.Column(db.Integer, db.ForeignKey('tracks.id'), nullable=True)
     progress = db.Column(db.Float, default=0)  # pourcentage 0-100
-    watched_at = db.Column(db.DateTime, default=datetime.utcnow)
+    watched_at = db.Column(db.DateTime, default=utcnow)
 
     movie = db.relationship('Movie')
     track = db.relationship('Track')
@@ -483,7 +482,7 @@ class Playlist(db.Model):
     description = db.Column(db.Text, nullable=True)
     cover = db.Column(db.String(255), nullable=True)
     is_public = db.Column(db.Boolean, default=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
 
     tracks = db.relationship('Track', secondary=playlist_tracks, backref='playlists', lazy='subquery')
 
@@ -511,7 +510,7 @@ class Payment(db.Model):
     currency = db.Column(db.String(10), default='eur')
     plan = db.Column(db.String(20), nullable=False)
     status = db.Column(db.String(20), default='pending')  # pending, completed, failed, refunded
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
 
     def to_dict(self):
         return {
@@ -533,7 +532,7 @@ class TokenBlacklist(db.Model):
     jti = db.Column(db.String(36), nullable=False, index=True)
     token_type = db.Column(db.String(10), nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
     expires_at = db.Column(db.DateTime, nullable=False)
 
 

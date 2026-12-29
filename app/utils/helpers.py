@@ -4,10 +4,9 @@ import os
 import re
 import uuid
 import secrets
-from datetime import datetime
-from werkzeug.utils import secure_filename
-from flask import current_app, url_for
+from flask import current_app, abort
 from PIL import Image
+import bleach
 
 
 def allowed_file(filename, file_type='image'):
@@ -39,6 +38,15 @@ def save_file(file, subfolder='', file_type='image', resize=None):
 
     file.save(filepath)
 
+    # Vérifier qu'une image est réellement une image (en-tête/extension ne suffisent pas)
+    if file_type == 'image':
+        try:
+            with Image.open(filepath) as img:
+                img.verify()
+        except Exception:
+            os.remove(filepath)
+            raise ValueError(f"Fichier image invalide: {file.filename}")
+
     # Redimensionner les images si nécessaire
     if file_type == 'image' and resize:
         try:
@@ -52,13 +60,24 @@ def save_file(file, subfolder='', file_type='image', resize=None):
 
 
 def delete_file(filepath):
-    """Supprime un fichier du système."""
+    """Supprime un fichier du système (sans sortir de static/)."""
     if filepath:
-        full_path = os.path.join(current_app.static_folder, filepath)
-        if os.path.exists(full_path):
+        static_root = os.path.realpath(current_app.static_folder)
+        full_path = os.path.realpath(os.path.join(static_root, filepath))
+        if os.path.commonpath([static_root, full_path]) == static_root and os.path.isfile(full_path):
             os.remove(full_path)
             return True
     return False
+
+
+def sanitize_text(text, max_length=None):
+    """Nettoie un texte utilisateur : retire tout HTML (protection XSS stockée)."""
+    if text is None:
+        return ''
+    cleaned = bleach.clean(str(text), tags=[], attributes={}, strip=True)
+    if max_length:
+        cleaned = cleaned[:max_length]
+    return cleaned
 
 
 def generate_token():
@@ -88,6 +107,9 @@ def validate_password(password):
 def paginate_query(query, page=1, per_page=None):
     """Pagine une requête SQLAlchemy."""
     per_page = per_page or current_app.config.get('ITEMS_PER_PAGE', 20)
+    # Bornes strictes : évite les per_page absurdes (DoS) et les pages négatives.
+    per_page = max(1, min(int(per_page), 100))
+    page = max(1, int(page or 1))
     pagination = query.paginate(page=page, per_page=per_page, error_out=False)
     return {
         'items': pagination.items,
@@ -107,3 +129,12 @@ def format_number(num):
     if num >= 1_000:
         return f"{num / 1_000:.1f}K"
     return str(num)
+
+
+def get_object_or_404(model, ident):
+    """Session.get() + 404 propre (remplace l'API legacy Query.get_or_404)."""
+    from ..extensions import db
+    obj = db.session.get(model, ident)
+    if obj is None:
+        abort(404)
+    return obj

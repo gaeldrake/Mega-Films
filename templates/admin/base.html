@@ -666,7 +666,7 @@
     }
   </style>
 </head>
-<body>
+<body data-csrf-token="{{ csrf_token() }}" data-user-id="{{ current_user.id }}">
 
 <div class="admin-wrapper">
 
@@ -727,7 +727,7 @@
           <span>ADMIN</span>
         </div>
       </div>
-      <button class="btn btn-outline w-full" style="justify-content:center;" onclick="logout()">
+      <button class="btn btn-outline w-full" style="justify-content:center;" data-admin-logout>
         <i class="fas fa-sign-out-alt"></i> Déconnexion
       </button>
     </div>
@@ -738,7 +738,7 @@
 
     <!-- TOPBAR -->
     <header class="admin-topbar">
-      <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">
+      <button class="sidebar-toggle" id="sidebarToggle">
         <i class="fas fa-bars"></i>
       </button>
 
@@ -754,7 +754,7 @@
           <i class="fas fa-search"></i>
         </div>
 
-        <button class="theme-toggle" onclick="toggleAdminTheme()" title="Changer le thème" style="background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-secondary);width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:var(--transition);">
+        <button class="theme-toggle" data-admin-theme title="Changer le thème" style="background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-secondary);width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:var(--transition);">
           <i class="fas fa-sun" id="themeIcon"></i>
         </button>
 
@@ -783,88 +783,9 @@
 </div>
 
 <!-- Overlay mobile -->
-<div id="sidebarOverlay" onclick="toggleSidebar()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:190;backdrop-filter:blur(2px);"></div>
+<div id="sidebarOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:190;backdrop-filter:blur(2px);"></div>
 
-<script>
-const APP_CONFIG = {
-  isAuthenticated: true,
-  isAdmin: true,
-  userId: {{ current_user.id }},
-  csrfToken: "{{ csrf_token() }}",
-};
-
-// Theme
-const savedTheme = localStorage.getItem('sv_theme') || 'dark';
-document.documentElement.setAttribute('data-theme', savedTheme);
-document.getElementById('themeIcon').className = savedTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
-
-function toggleAdminTheme() {
-  const current = document.documentElement.getAttribute('data-theme');
-  const next = current === 'dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  localStorage.setItem('sv_theme', next);
-  document.getElementById('themeIcon').className = next === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
-}
-
-// Sidebar mobile
-function toggleSidebar() {
-  const sidebar = document.getElementById('adminSidebar');
-  const overlay = document.getElementById('sidebarOverlay');
-  const isOpen = sidebar.classList.contains('open');
-  sidebar.classList.toggle('open');
-  overlay.style.display = isOpen ? 'none' : 'block';
-}
-
-// Logout
-async function logout() {
-  try {
-    const r = await fetch('/auth/api/logout', {
-      method: 'POST',
-      headers: { 'X-CSRFToken': APP_CONFIG.csrfToken, 'Content-Type': 'application/json' },
-      credentials: 'same-origin'
-    });
-    if (r.ok || r.status === 200 || r.redirected) {
-      window.location.href = '/auth/login';
-    } else {
-      window.location.href = '/auth/login';
-    }
-  } catch(e) {
-    window.location.href = '/auth/login';
-  }
-}
-
-// Toast admin
-function adminToast(msg, type = 'info') {
-  let c = document.getElementById('adminToastContainer');
-  if (!c) {
-    c = document.createElement('div');
-    c.id = 'adminToastContainer';
-    c.style.cssText = 'position:fixed;top:74px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none;';
-    document.body.appendChild(c);
-  }
-  const colors = { success: 'var(--success)', error: 'var(--danger)', warning: 'var(--warning)', info: 'var(--primary-light)' };
-  const icons = { success: 'fa-check-circle', error: 'fa-times-circle', warning: 'fa-exclamation-triangle', info: 'fa-info-circle' };
-  const t = document.createElement('div');
-  t.style.cssText = `background:var(--bg-card);border:1px solid var(--border);border-left:3px solid ${colors[type]};border-radius:var(--radius);padding:12px 16px;font-size:0.85rem;max-width:320px;pointer-events:all;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow);animation:toastIn 0.3s ease;`;
-  t.innerHTML = `<i class="fas ${icons[type]}" style="color:${colors[type]};"></i><span>${msg}</span>`;
-  c.appendChild(t);
-  setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(20px)'; setTimeout(() => t.remove(), 300); }, 4000);
-}
-
-// Confirm delete helper
-function confirmDelete(msg, onConfirm) {
-  if (confirm(msg || 'Confirmer la suppression ?')) onConfirm();
-}
-
-// Load stats in sidebar
-fetch('/api/users/count', { credentials: 'same-origin' })
-  .then(r => r.ok ? r.json() : null)
-  .then(d => {
-    if (d?.premium_count) {
-      document.getElementById('sidebarPremiumCount').textContent = d.premium_count;
-    }
-  }).catch(() => {});
-</script>
+<script src="{{ url_for('static', filename='dist/admin.js') }}"></script>
 
 {% block scripts %}{% endblock %}
 </body>

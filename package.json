@@ -1,0 +1,15 @@
+{
+  "name": "streamvault",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Frontend StreamVault — sources TypeScript (frontend/src), bundle navigateur via esbuild (static/dist).",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "esbuild frontend/src/app.ts frontend/src/navbar.ts frontend/src/admin.ts --bundle --platform=browser --format=iife --target=es2020 --outdir=static/dist",
+    "watch": "esbuild frontend/src/app.ts frontend/src/navbar.ts frontend/src/admin.ts --bundle --platform=browser --format=iife --target=es2020 --outdir=static/dist --watch=forever"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}

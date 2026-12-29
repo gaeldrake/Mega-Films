@@ -16,7 +16,7 @@
     <h3><i class="fas fa-film" style="color:var(--primary-light);margin-right:8px;"></i>Catalogue complet</h3>
     <div class="table-filters">
       <form method="GET" action="/admin/movies" style="display:flex;gap:8px;flex-wrap:wrap;">
-        <select name="type" class="admin-select" style="width:auto;padding:7px 12px;" onchange="this.form.submit()">
+        <select name="type" class="admin-select" style="width:auto;padding:7px 12px;" data-auto-submit>
           <option value="">Tous les types</option>
           <option value="movie">Films</option>
           <option value="series">Séries</option>
@@ -72,7 +72,7 @@
                   <i class="fas fa-star"></i>
                 </button>
               </form>
-              <form method="POST" action="/admin/movies/{{ movie.id }}/delete" style="display:inline;" onsubmit="return confirm('Supprimer « {{ movie.title }} » ?')">
+              <form method="POST" action="/admin/movies/{{ movie.id }}/delete" style="display:inline;" data-confirm="Supprimer « {{ movie.title }} » ?">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="action-btn danger" title="Supprimer"><i class="fas fa-trash"></i></button>
               </form>

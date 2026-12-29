@@ -3,9 +3,9 @@
 import os
 import re
 from flask import Blueprint, request, Response, send_file, jsonify, current_app
-from flask_jwt_extended import jwt_required, get_jwt_identity
-from ..models import Movie, Track, User
+from ..models import Movie, Track
 from ..middleware.decorators import get_auth_user
+from ..utils.helpers import get_object_or_404
 
 streaming_api = Blueprint('streaming_api', __name__)
 
@@ -13,7 +13,10 @@ streaming_api = Blueprint('streaming_api', __name__)
 @streaming_api.route('/video/<int:movie_id>', methods=['GET'])
 def stream_video(movie_id):
     """Stream un fichier vidéo avec support des range requests."""
-    movie = Movie.query.get_or_404(movie_id)
+    movie = get_object_or_404(Movie, movie_id)
+
+    if not movie.is_published:
+        return jsonify({'status': 'error', 'message': 'Contenu non disponible'}), 404
 
     # Vérifier l'accès premium
     if movie.access_type == 'premium':
@@ -24,8 +27,8 @@ def stream_video(movie_id):
     if not movie.video_file:
         return jsonify({'status': 'error', 'message': 'Vidéo non disponible'}), 404
 
-    file_path = os.path.join(current_app.static_folder, movie.video_file)
-    if not os.path.exists(file_path):
+    file_path = _safe_static_path(movie.video_file)
+    if not file_path:
         return jsonify({'status': 'error', 'message': 'Fichier non trouvé'}), 404
 
     return _stream_file(file_path, 'video/mp4')
@@ -34,13 +37,22 @@ def stream_video(movie_id):
 @streaming_api.route('/audio/<int:track_id>', methods=['GET'])
 def stream_audio(track_id):
     """Stream un fichier audio."""
-    track = Track.query.get_or_404(track_id)
+    track = get_object_or_404(Track, track_id)
+
+    if not track.is_published:
+        return jsonify({'status': 'error', 'message': 'Contenu non disponible'}), 404
+
+    # Même contrôle premium que la vidéo (contournement impossible)
+    if track.access_type == 'premium':
+        user = get_auth_user()
+        if not user or not user.is_premium:
+            return jsonify({'status': 'error', 'message': 'Contenu Premium'}), 403
 
     if not track.audio_file:
         return jsonify({'status': 'error', 'message': 'Audio non disponible'}), 404
 
-    file_path = os.path.join(current_app.static_folder, track.audio_file)
-    if not os.path.exists(file_path):
+    file_path = _safe_static_path(track.audio_file)
+    if not file_path:
         return jsonify({'status': 'error', 'message': 'Fichier non trouvé'}), 404
 
     # Incrémenter le compteur
@@ -49,6 +61,19 @@ def stream_audio(track_id):
     db.session.commit()
 
     return _stream_file(file_path, 'audio/mpeg')
+
+
+
+
+def _safe_static_path(relative_path):
+    """Résout un chemin média en restant strictement dans static/ (anti-traversal)."""
+    if not relative_path:
+        return None
+    static_root = os.path.realpath(current_app.static_folder)
+    full_path = os.path.realpath(os.path.join(static_root, relative_path))
+    if os.path.commonpath([static_root, full_path]) != static_root:
+        return None
+    return full_path if os.path.exists(full_path) else None
 
 
 def _stream_file(file_path, content_type):

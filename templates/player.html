@@ -19,7 +19,7 @@
         </a>
       </div>
       {% elif movie.video_file %}
-      <video id="videoPlayer" controls preload="metadata" style="width:100%;height:100%;background:#000;">
+      <video id="videoPlayer" data-movie-id="{{ movie.id }}" controls preload="metadata" style="width:100%;height:100%;background:#000;">
         <source src="/api/stream/video/{{ movie.id }}" type="video/mp4">
       </video>
       <!-- Quality Selector Overlay -->
@@ -73,20 +73,20 @@
 
         <!-- Actions -->
         <div class="player-actions">
-          <button class="btn btn-primary btn-sm" id="watchlistBtn" onclick="toggleWatchlist({{ movie.id }}, this)">
+          <button class="btn btn-primary btn-sm" id="watchlistBtn" data-movie-id="{{ movie.id }}">
             <i class="fas fa-{% if in_watchlist %}check{% else %}plus{% endif %}"></i>
             {% if in_watchlist %}Dans la liste{% else %}Ma Liste{% endif %}
           </button>
 
-          <button class="btn btn-outline btn-sm" onclick="{% if current_user.is_authenticated and current_user.is_premium %}downloadMovie(){% else %}showPremiumModal('téléchargement'){% endif %}">
+          <button class="btn btn-outline btn-sm" id="downloadMovieBtn" data-premium-download="{{ 'true' if current_user.is_authenticated and current_user.is_premium else 'false' }}">
             <i class="fas fa-download"></i> Télécharger
           </button>
 
-          <button class="btn btn-outline btn-sm" onclick="shareMovie()">
+          <button class="btn btn-outline btn-sm" id="shareMovieBtn" data-movie-title="{{ movie.title }}">
             <i class="fas fa-share-alt"></i> Partager
           </button>
 
-          <button class="btn btn-outline btn-sm" id="likeBtn" onclick="likeMovie()">
+          <button class="btn btn-outline btn-sm" id="likeBtn">
             <i class="fas fa-thumbs-up"></i> J'aime
           </button>
         </div>
@@ -136,8 +136,7 @@
           <h3 style="margin-bottom:16px;"><i class="fas fa-list-ol" style="color:var(--primary);margin-right:8px;"></i> Épisodes</h3>
           <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;">
             {% for episode in movie.episodes.order_by('season', 'episode_number').all() %}
-            <div style="display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.03);cursor:pointer;transition:var(--transition);"
-                 onmouseover="this.style.background='rgba(124,92,252,0.05)'" onmouseout="this.style.background='transparent'">
+            <div class="episode-row" style="display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.03);cursor:pointer;transition:var(--transition);">
               <div style="width:44px;text-align:center;color:var(--text-muted);font-weight:700;font-size:0.8rem;">S{{ episode.season }}<br>E{{ episode.episode_number }}</div>
               {% if episode.thumbnail %}
               <img src="{{ episode.thumbnail }}" style="width:100px;height:56px;object-fit:cover;border-radius:6px;">
@@ -165,17 +164,17 @@
           {% if current_user.is_authenticated %}
           <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;margin-bottom:20px;">
             <h4 style="margin-bottom:14px;font-size:0.95rem;">Donner mon avis</h4>
-            <form id="reviewForm" onsubmit="handleReviewSubmit(event)">
+            <form id="reviewForm" data-movie-id="{{ movie.id }}">
               <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;">
                 {% for i in range(1, 11) %}
-                <button type="button" class="rating-star" data-rating="{{ i }}" onclick="selectRating({{ i }})"
+                <button type="button" class="rating-star" data-rating="{{ i }}"
                         style="background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-muted);width:34px;height:34px;border-radius:8px;cursor:pointer;font-weight:700;font-size:0.82rem;transition:var(--transition);">{{ i }}</button>
                 {% endfor %}
               </div>
               <input type="hidden" id="reviewRating">
               <textarea id="reviewComment" placeholder="Votre commentaire (optionnel)..."
                         style="width:100%;min-height:90px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);padding:12px;color:var(--text-primary);font-size:0.9rem;resize:vertical;outline:none;font-family:var(--font-body);margin-bottom:12px;transition:var(--transition);"
-                        onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border)'"></textarea>
+                        ></textarea>
               <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-paper-plane"></i> Publier</button>
             </form>
           </div>
@@ -248,7 +247,7 @@
       </div>
       <div class="content-slider">
         {% for similar in similar_movies %}
-        <div class="movie-card" onclick="window.location='/movie/{{ similar.slug }}'">
+        <div class="movie-card" data-movie-slug="{{ similar.slug }}">
           <div class="movie-poster">
             <img src="{{ similar.poster or 'https://picsum.photos/seed/' ~ similar.id ~ '/400/600' }}" alt="{{ similar.title }}" loading="lazy">
             <div class="overlay"><div class="play-overlay-btn"><i class="fas fa-play"></i></div></div>
@@ -282,76 +281,4 @@
 </style>
 {% endblock %}
 
-{% block scripts %}
-<script>
-let selectedRating = 0;
-
-function selectRating(value) {
-  selectedRating = value;
-  document.getElementById('reviewRating').value = value;
-  document.querySelectorAll('.rating-star').forEach(btn => {
-    const r = parseInt(btn.dataset.rating);
-    if (r <= value) {
-      btn.style.background = 'var(--warning)';
-      btn.style.color = '#000';
-      btn.style.borderColor = 'var(--warning)';
-    } else {
-      btn.style.background = 'var(--bg-elevated)';
-      btn.style.color = 'var(--text-muted)';
-      btn.style.borderColor = 'var(--border)';
-    }
-  });
-}
-
-function handleReviewSubmit(e) {
-  e.preventDefault();
-  const rating = document.getElementById('reviewRating').value;
-  const comment = document.getElementById('reviewComment').value;
-  if (!rating) { showToast('Sélectionnez une note', 'warning'); return; }
-  submitReview({{ movie.id }}, parseFloat(rating), comment);
-}
-
-function shareMovie() {
-  const url = window.location.href;
-  if (navigator.share) {
-    navigator.share({ title: '{{ movie.title }}', url });
-  } else {
-    navigator.clipboard.writeText(url).then(() => showToast('🔗 Lien copié !', 'success'));
-  }
-}
-
-function likeMovie() {
-  const btn = document.getElementById('likeBtn');
-  btn.style.borderColor = 'var(--accent)';
-  btn.style.color = 'var(--accent)';
-  showToast('👍 Merci pour votre like !', 'success');
-}
-
-function downloadMovie() {
-  showToast('📥 Téléchargement lancé...', 'success');
-}
-
-// Video progress tracking
-const video = document.getElementById('videoPlayer');
-if (video) {
-  let lastReport = 0;
-  video.addEventListener('timeupdate', () => {
-    if (video.duration) {
-      const progress = (video.currentTime / video.duration) * 100;
-      if (progress - lastReport >= 5) {
-        lastReport = progress;
-        fetch('/api/movies/{{ movie.id }}/progress', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': APP_CONFIG.csrfToken },
-          body: JSON.stringify({ progress })
-        }).catch(() => {});
-      }
-    }
-  });
-}
-
-document.getElementById('playVideoBtn')?.addEventListener('click', () => {
-  showToast('🎬 Lecture en cours... (Démo)', 'success');
-});
-</script>
-{% endblock %}
+{% block scripts %}{% endblock %}

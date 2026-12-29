@@ -1,7 +1,7 @@
 """API de recherche globale."""
 
 from flask import Blueprint, request, jsonify
-from ..models import Movie, Track, Artist, Genre
+from ..models import Movie, Track, Artist
 from ..extensions import limiter
 
 search_api = Blueprint('search_api', __name__)

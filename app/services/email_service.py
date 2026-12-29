@@ -13,7 +13,7 @@ class EmailService:
         """Envoie un email avec un template HTML."""
         try:
             msg = Message(
-                subject=f"StreamVault - {subject}",
+                subject=f"{current_app.config.get('APP_NAME', 'StreamVault')} - {subject}",
                 recipients=[to] if isinstance(to, str) else to,
             )
             msg.html = render_template(f'emails/{template}.html', **kwargs)

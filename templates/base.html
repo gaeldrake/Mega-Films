@@ -10,7 +10,7 @@
     <meta name="description" content="{% block description %}Gasape films - Films & Musique en Streaming{% endblock %}">
     {% block head_extra %}{% endblock %}
 </head>
-<body>
+<body data-csrf-token="{{ csrf_token() }}" data-is-authenticated="{{ 'true' if current_user.is_authenticated else 'false' }}" data-is-premium="{{ 'true' if current_user.is_authenticated and current_user.is_premium else 'false' }}" data-user-id="{{ current_user.id if current_user.is_authenticated else '' }}" data-stripe-key="{{ stripe_key }}">
     <nav class="navbar {% block nav_class %}{% endblock %}" id="navbar">
         <!-- ===== LEFT : Logo ===== -->
         <div class="nav-left">
@@ -128,7 +128,7 @@
                     <div class="toast {{ category }}">
                         <i class="fas fa-{% if category == 'success' %}check-circle{% elif category == 'danger' %}exclamation-circle{% elif category == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %}"></i>
                         <span>{{ message }}</span>
-                        <button class="toast-dismiss" onclick="this.parentElement.remove()">
+                        <button class="toast-dismiss">
                             <i class="fas fa-times"></i>
                         </button>
                     </div>
@@ -214,18 +214,8 @@
         <button class="mini-player-close" id="miniPlayerClose"><i class="fas fa-times"></i></button>
     </div>
 
-    <script>
-        const APP_CONFIG = {
-            apiUrl: '',
-            isAuthenticated: {{ 'true' if current_user.is_authenticated else 'false' }},
-            isPremium: {{ 'true' if current_user.is_authenticated and current_user.is_premium else 'false' }},
-            userId: {{ current_user.id if current_user.is_authenticated else 'null' }},
-            csrfToken: '{{ csrf_token() }}',
-            stripeKey: '{{ stripe_key }}',
-        };
-    </script>
-    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/navbar.js') }}"></script>
+    <script src="{{ url_for('static', filename='dist/app.js') }}"></script>
+    <script src="{{ url_for('static', filename='dist/navbar.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

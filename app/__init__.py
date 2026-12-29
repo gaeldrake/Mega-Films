@@ -7,6 +7,27 @@ from flask import Flask
 from config import config_map
 
 
+def _validate_production_config(app):
+    """Échoue rapidement si la production démarre sans secrets réels."""
+    # DATABASE_URL doit venir de l'environnement (pas du défaut SQLite de dev)
+    required_env = ['SECRET_KEY', 'JWT_SECRET_KEY', 'ADMIN_PASSWORD', 'DATABASE_URL']
+    missing = []
+    for name in required_env:
+        value = os.getenv(name) or app.config.get(name)
+        if name == 'DATABASE_URL':
+            value = os.getenv('DATABASE_URL')
+        if not value:
+            missing.append(name)
+    if missing:
+        raise RuntimeError(
+            "Configuration production incomplète, variables manquantes: "
+            + ", ".join(missing)
+            + " (définissez-les dans l'environnement, voir .env.example)"
+        )
+    if app.config.get('ALLOW_DEMO_PAYMENTS'):
+        raise RuntimeError("ALLOW_DEMO_PAYMENTS doit être False en production.")
+
+
 def create_app(config_name='development'):
     """Crée et configure l'application Flask."""
     app = Flask(
@@ -17,12 +38,15 @@ def create_app(config_name='development'):
 
     app.config.from_object(config_map.get(config_name, config_map['development']))
 
+    if config_name == 'production':
+        _validate_production_config(app)
+
     _init_extensions(app)
     _register_blueprints(app)
     _setup_jwt(app)
     _setup_logging(app)
     _create_directories(app)
-    _register_commands(app)
+    _register_commands(app, config_name)
     _register_context_processors(app)
     _register_error_handlers(app)
 
@@ -35,7 +59,11 @@ def _init_extensions(app):
     db.init_app(app)
     migrate.init_app(app, db)
     jwt.init_app(app)
-    cors.init_app(app, resources={r"/api/*": {"origins": "*"}})
+    cors_origins = app.config.get('CORS_ORIGINS', [])
+    cors.init_app(app, resources={r"/api/*": {
+        "origins": cors_origins,
+        "supports_credentials": True,
+    }})
     mail.init_app(app)
     limiter.init_app(app)
     login_manager.init_app(app)
@@ -48,7 +76,11 @@ def _init_extensions(app):
     @login_manager.user_loader
     def load_user(user_id):
         from .models import User
-        return User.query.get(int(user_id))
+        from .extensions import db as _db
+        try:
+            return _db.session.get(User, int(user_id))
+        except (TypeError, ValueError):
+            return None
 
 
 def _register_blueprints(app):
@@ -138,7 +170,7 @@ def _create_directories(app):
         os.makedirs(d, exist_ok=True)
 
 
-def _register_commands(app):
+def _register_commands(app, config_name='development'):
     import click
 
     @app.cli.command('init-db')
@@ -149,6 +181,10 @@ def _register_commands(app):
 
     @app.cli.command('seed')
     def seed_db():
+        if config_name == 'production' and not click.confirm(
+            '⚠️ Le seed écrase la base (données de test). Continuer ?'
+        ):
+            return
         from seeds.seed_data import seed_all
         seed_all()
         click.echo('✅ Données de test insérées.')
@@ -166,7 +202,13 @@ def _register_commands(app):
                 is_verified=True,
                 plan='family'
             )
-            admin.set_password(app.config['ADMIN_PASSWORD'])
+            password = app.config.get('ADMIN_PASSWORD')
+            if not password:
+                raise click.ClickException(
+                    "ADMIN_PASSWORD non défini : impossible de créer l'admin "
+                    "(définissez la variable d'environnement, voir .env.example)."
+                )
+            admin.set_password(password)
             db.session.add(admin)
             db.session.commit()
             click.echo(f"✅ Admin créé: {app.config['ADMIN_EMAIL']}")
@@ -185,9 +227,8 @@ def _register_commands(app):
 def _register_context_processors(app):
     @app.context_processor
     def inject_globals():
-        from flask_login import current_user
         return {
-            'app_name': 'StreamVault',
+            'app_name': app.config.get('APP_NAME', 'StreamVault'),
             'current_year': __import__('datetime').datetime.now().year,
             'stripe_key': app.config.get('STRIPE_PUBLISHABLE_KEY', ''),
         }

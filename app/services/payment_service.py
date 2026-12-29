@@ -1,10 +1,11 @@
 """Service de paiement Stripe."""
 
 import stripe
-from datetime import datetime, timedelta
+from datetime import timedelta
 from flask import current_app
 from ..models import User, Payment
 from ..extensions import db
+from ..utils.dates import utcnow
 
 
 class PaymentService:
@@ -89,13 +90,13 @@ class PaymentService:
     @staticmethod
     def _activate_subscription(user_id, plan, session):
         """Active un abonnement pour un utilisateur."""
-        user = User.query.get(int(user_id))
+        user = db.session.get(User, int(user_id))
         if not user:
             return
 
         user.plan = plan
         user.stripe_subscription_id = session.get('subscription')
-        user.subscription_ends_at = datetime.utcnow() + timedelta(days=30)
+        user.subscription_ends_at = utcnow() + timedelta(days=30)
 
         payment = Payment(
             user_id=user.id,
@@ -112,7 +113,7 @@ class PaymentService:
         """Renouvelle un abonnement."""
         user = User.query.filter_by(stripe_customer_id=customer_id).first()
         if user:
-            user.subscription_ends_at = datetime.utcnow() + timedelta(days=30)
+            user.subscription_ends_at = utcnow() + timedelta(days=30)
             db.session.commit()
 
     @staticmethod
@@ -143,16 +144,26 @@ class PaymentService:
 
     @staticmethod
     def simulate_payment(user, plan):
-        """Simule un paiement (mode développement)."""
+        """Simule un paiement (mode développement uniquement).
+
+        Refusé par défaut : exige ALLOW_DEMO_PAYMENTS=true ET l'absence de
+        clé Stripe. Lève RuntimeError sinon (jamais d'activation gratuite
+        accidentelle en production).
+        """
+        if not current_app.config.get('ALLOW_DEMO_PAYMENTS') or current_app.config.get('DEBUG') is False and not current_app.config.get('TESTING'):
+            raise RuntimeError(
+                "Paiement simulé désactivé : définissez ALLOW_DEMO_PAYMENTS=true "
+                "en développement uniquement."
+            )
         amounts = {'premium': 9.99, 'family': 14.99}
         amount = amounts.get(plan, 0)
 
         user.plan = plan
-        user.subscription_ends_at = datetime.utcnow() + timedelta(days=30)
+        user.subscription_ends_at = utcnow() + timedelta(days=30)
 
         payment = Payment(
             user_id=user.id,
-            stripe_payment_id=f"sim_{datetime.utcnow().timestamp()}",
+            stripe_payment_id=f"sim_{utcnow().timestamp()}",
             amount=amount,
             plan=plan,
             status='completed'

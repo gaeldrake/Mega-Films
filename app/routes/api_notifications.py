@@ -2,7 +2,6 @@
 
 from flask import Blueprint, jsonify, Response, stream_with_context
 from flask_login import current_user, login_required
-from datetime import datetime
 import json
 import queue
 import threading
@@ -75,7 +74,6 @@ def mark_one_read(notif_id):
 
 
 def _get_user_notifications(user_id):
-    now = datetime.utcnow()
     return [
         {'id': 1, 'type': 'movie', 'icon': 'fa-film',
          'title': 'Nouveau film disponible',

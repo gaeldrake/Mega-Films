@@ -34,7 +34,7 @@
     </div>
     <div class="content-slider">
       {% for movie in trending_movies %}
-      <div class="movie-card" onclick="window.location='/movie/{{ movie.slug }}'">
+      <div class="movie-card" data-movie-slug="{{ movie.slug }}">
         <div class="movie-poster">
           <img src="{{ movie.poster or 'https://picsum.photos/seed/' ~ movie.id ~ '/400/600' }}" alt="{{ movie.title }}" loading="lazy">
           <div class="overlay"><div class="play-overlay-btn"><i class="fas fa-play"></i></div></div>
@@ -86,7 +86,7 @@
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px;">
       {% for movie in featured_movies %}
-      <div class="movie-card" onclick="window.location='/movie/{{ movie.slug }}'">
+      <div class="movie-card" data-movie-slug="{{ movie.slug }}">
         <div class="movie-poster">
           <img src="{{ movie.poster or 'https://picsum.photos/seed/' ~ movie.id ~ '/400/600' }}" alt="{{ movie.title }}" loading="lazy">
           <div class="overlay"><div class="play-overlay-btn"><i class="fas fa-play"></i></div></div>

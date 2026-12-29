@@ -42,8 +42,7 @@
             </div>
             <div>
               <label class="form-label">Durée (secondes)</label>
-              <input type="number" name="duration" class="admin-input" placeholder="213" min="1"
-                     oninput="showDuration(this.value)">
+              <input type="number" name="duration" class="admin-input" placeholder="213" min="1">
               <div class="form-hint" id="durationHint">—</div>
             </div>
             <div>
@@ -75,8 +74,7 @@
             <i class="fas fa-music" style="font-size:2rem;opacity:0.3;color:var(--text-muted);"></i>
           </div>
           <label class="form-label">Fichier pochette</label>
-          <input type="file" name="cover" accept="image/*" class="admin-input" style="padding:8px;"
-                 onchange="previewCover(this)">
+          <input type="file" name="cover" accept="image/*" class="admin-input" style="padding:8px;">
         </div>
       </div>
 
@@ -92,20 +90,4 @@
 <style>@media (max-width:900px) { form > div { grid-template-columns: 1fr !important; } }</style>
 {% endblock %}
 
-{% block scripts %}
-<script>
-function showDuration(s) {
-  if (!s) { document.getElementById('durationHint').textContent = '—'; return; }
-  const m = Math.floor(s / 60), sec = s % 60;
-  document.getElementById('durationHint').textContent = `${m}:${String(sec).padStart(2,'0')}`;
-}
-function previewCover(input) {
-  if (!input.files[0]) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    document.getElementById('coverPreview').innerHTML = `<img src="${e.target.result}" style="width:100%;height:100%;object-fit:cover;">`;
-  };
-  reader.readAsDataURL(input.files[0]);
-}
-</script>
-{% endblock %}
+{% block scripts %}{% endblock %}

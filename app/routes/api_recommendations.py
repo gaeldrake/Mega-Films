@@ -136,7 +136,7 @@ def _personalized_track_recommendations(user_id, limit):
 
 
 def _similar_movies(movie_id, limit):
-    movie = Movie.query.get(movie_id)
+    movie = db.session.get(Movie, movie_id)
     if not movie:
         return _trending_movies(limit)
     genre_ids = [g.id for g in movie.genres]
