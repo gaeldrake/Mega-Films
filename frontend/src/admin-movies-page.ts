@@ -5,10 +5,14 @@
  * existante) et suppression (`DELETE /api/movies/<id>`).
  */
 
-import "./admin";
+import { initAdminPage } from "./admin";
 import { API_BASE, apiUrl, api, errorMessage, getCsrfToken } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
-import { loadAdminShell, setTextById, setVisibleById } from "./shell";
+import { spaNavigate, spaReload } from "./nav";
+import type { PageContext } from "./router";
+
+let activeSignal: AbortSignal | undefined;
+import { guardAdminUser, setTextById, setVisibleById } from "./shell";
 import type { AdminMoviesResponse, AdminPagination, MovieDetail } from "./types/api";
 
 /** Ligne admin : `MovieDetail` (contient `director`) + `is_published` ajouté par l'API. */
@@ -210,50 +214,55 @@ function showAdminError(error: unknown): void {
   setVisibleById("adminError", true);
 }
 
-const admin = await loadAdminShell();
-if (admin) {
-  const state = readStateFromUrl();
-  const typeSelect: HTMLSelectElement | null = byId<HTMLSelectElement>("typeSelect");
-  if (typeSelect) {
-    typeSelect.value = state.type;
-    typeSelect.addEventListener("change", () => {
-      const params: URLSearchParams = new URLSearchParams(window.location.search);
-      params.delete("page");
-      const v: string = typeSelect.value;
-      if (v) params.set("type", v);
-      else params.delete("type");
+export async function mountPage(ctx: PageContext): Promise<(() => void) | void> {
+  activeSignal = ctx.signal;
+  const admin = ctx.user;
+  if (!guardAdminUser(admin)) return;
+  const cleanupAdmin: () => void = initAdminPage(ctx.signal);
+  byId("adminRetryBtn")?.addEventListener("click", () => {
+    spaReload();
+  });
+  if (admin) {
+    const state = readStateFromUrl();
+    const typeSelect: HTMLSelectElement | null = byId<HTMLSelectElement>("typeSelect");
+    if (typeSelect) {
+      typeSelect.value = state.type;
+      typeSelect.addEventListener("change", () => {
+        const params: URLSearchParams = new URLSearchParams(window.location.search);
+        params.delete("page");
+        const v: string = typeSelect.value;
+        if (v) params.set("type", v);
+        else params.delete("type");
+        const qs: string = params.toString();
+        window.history.pushState(null, "", qs ? `/admin/movies?${qs}` : "/admin/movies");
+        void loadMovies();
+      });
+    }
+    const searchInput: HTMLInputElement | null = byId<HTMLInputElement>("searchInput");
+    if (searchInput) searchInput.value = state.search;
+  
+    byId<HTMLFormElement>("moviesFilterForm")?.addEventListener("submit", (e: SubmitEvent) => {
+      e.preventDefault();
+      const params: URLSearchParams = new URLSearchParams();
+      const s: string = searchInput?.value.trim() ?? "";
+      const t: string = typeSelect?.value ?? "";
+      if (s) params.set("search", s);
+      if (t) params.set("type", t);
       const qs: string = params.toString();
       window.history.pushState(null, "", qs ? `/admin/movies?${qs}` : "/admin/movies");
       void loadMovies();
     });
+  
+    window.addEventListener("popstate", () => {
+      const s = readStateFromUrl();
+      if (searchInput) searchInput.value = s.search;
+      if (typeSelect) typeSelect.value = s.type;
+      void loadMovies();
+    });
+  
+    setVisibleById("adminLoading", false);
+    setVisibleById("adminContent", true);
+    await loadMovies();
   }
-  const searchInput: HTMLInputElement | null = byId<HTMLInputElement>("searchInput");
-  if (searchInput) searchInput.value = state.search;
-
-  byId<HTMLFormElement>("moviesFilterForm")?.addEventListener("submit", (e: SubmitEvent) => {
-    e.preventDefault();
-    const params: URLSearchParams = new URLSearchParams();
-    const s: string = searchInput?.value.trim() ?? "";
-    const t: string = typeSelect?.value ?? "";
-    if (s) params.set("search", s);
-    if (t) params.set("type", t);
-    const qs: string = params.toString();
-    window.history.pushState(null, "", qs ? `/admin/movies?${qs}` : "/admin/movies");
-    void loadMovies();
-  });
-
-  window.addEventListener("popstate", () => {
-    const s = readStateFromUrl();
-    if (searchInput) searchInput.value = s.search;
-    if (typeSelect) typeSelect.value = s.type;
-    void loadMovies();
-  });
-
-  setVisibleById("adminLoading", false);
-  setVisibleById("adminContent", true);
-  await loadMovies();
+  return cleanupAdmin;
 }
-
-byId("adminRetryBtn")?.addEventListener("click", () => {
-  window.location.reload();
-});

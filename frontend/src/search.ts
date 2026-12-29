@@ -5,6 +5,7 @@
 
 import { api } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
+import { spaNavigate } from "./nav";
 import type { SearchSuggestion, SearchSuggestionsResponse } from "./types/api";
 
 export function initSearch(): void {
@@ -35,7 +36,7 @@ export function initSearch(): void {
   input.addEventListener("keypress", (e: KeyboardEvent) => {
     if (e.key === "Enter") {
       const q: string = input.value.trim();
-      if (q) window.location.href = `/movies?search=${encodeURIComponent(q)}`;
+      if (q) spaNavigate(`/movies?search=${encodeURIComponent(q)}`);
     }
   });
 }
@@ -105,14 +106,14 @@ function applyTypeFilter(type: string): void {
   if (type) params.set("type", type);
   else params.delete("type");
   params.delete("page");
-  window.location.search = params.toString();
+  spaNavigate(`/movies?${params.toString()}`);
 }
 
 function applySortFilter(sort: string): void {
   const params: URLSearchParams = new URLSearchParams(window.location.search);
   params.set("sort", sort);
   params.delete("page");
-  window.location.search = params.toString();
+  spaNavigate(`/movies?${params.toString()}`);
 }
 
 export function initMoviesFilters(): void {

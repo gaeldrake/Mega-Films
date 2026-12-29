@@ -5,6 +5,9 @@
 
 import { api, errorMessage } from "./api";
 import { byId, escapeHtml, getAppConfig } from "./dom";
+import { spaNavigate, spaReload } from "./nav";
+import { disconnectNotifications } from "./notifications";
+import { refreshSession } from "./shell";
 import { showToast } from "./ui";
 import type {
   LogoutResponse,
@@ -14,7 +17,7 @@ import type {
 
 export async function subscribe(plan: string, btn: HTMLButtonElement | null): Promise<void> {
   if (!getAppConfig().isAuthenticated) {
-    window.location.href = "/auth/login";
+    spaNavigate("/auth/login");
     return;
   }
 
@@ -32,7 +35,9 @@ export async function subscribe(plan: string, btn: HTMLButtonElement | null): Pr
       window.location.href = data.checkout_url;
     } else {
       showToast(data.message, "success");
-      setTimeout(() => location.reload(), 1500);
+      setTimeout(() => {
+        void refreshSession().then(() => spaReload());
+      }, 1500);
     }
   } catch (error) {
     showToast(errorMessage(error, "Erreur serveur"), "error");
@@ -50,25 +55,32 @@ async function cancelSubscription(): Promise<void> {
       "/api/subscriptions/cancel",
     );
     showToast(data.message, "success");
-    setTimeout(() => location.reload(), 2000);
+    setTimeout(() => {
+      void refreshSession().then(() => spaReload());
+    }, 2000);
   } catch (error) {
     showToast(errorMessage(error, "Erreur serveur"), "error");
   }
 }
 
+async function doLogout(): Promise<void> {
+  try {
+    await api.post<LogoutResponse>("/auth/api/logout");
+    showToast("👋 À bientôt !", "success");
+  } catch {
+    /* déconnexion forcée côté client */
+  }
+  await refreshSession();
+  disconnectNotifications();
+  spaNavigate("/");
+}
+
 export function initLogout(): void {
-  const logoutBtn: HTMLButtonElement | null = byId<HTMLButtonElement>("logoutBtn");
-  if (!logoutBtn) return;
-  logoutBtn.addEventListener("click", async () => {
-    try {
-      await api.post<LogoutResponse>("/auth/api/logout");
-      showToast("👋 À bientôt !", "success");
-      setTimeout(() => {
-        window.location.href = "/";
-      }, 1000);
-    } catch {
-      window.location.href = "/";
-    }
+  byId<HTMLButtonElement>("logoutBtn")?.addEventListener("click", () => {
+    void doLogout();
+  });
+  byId<HTMLButtonElement>("logoutBtnMobile")?.addEventListener("click", () => {
+    void doLogout();
   });
 }
 

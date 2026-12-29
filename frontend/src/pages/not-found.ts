@@ -1,17 +1,12 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Page non trouvée - Gasape films</title>
-    <link rel="stylesheet" href="/css/styles.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
-    <meta name="description" content="Gasape films - Films & Musique en Streaming">
-</head>
-<body data-csrf-token="" data-is-authenticated="false" data-is-premium="false" data-user-id="" data-stripe-key="">
-<!-- @include:site-nav -->
+/**
+ * Page 404 du routeur SPA — même contenu que l'ancien
+ * `errors/404.html` (repris dans not-found.html pendant la phase
+ * multi-pages, désormais rendu dans le shell SPA sans recharger).
+ */
 
+import type { PageContext } from "../router";
+
+const NOT_FOUND_HTML = `
 <section style="min-height:80vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:120px 24px;">
     <div>
         <div style="font-size:8rem;font-weight:900;background:var(--gradient-primary);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1;">404</div>
@@ -25,9 +20,9 @@
             <a href="/music" class="btn btn-outline"><i class="fas fa-music"></i> Musique</a>
         </div>
     </div>
-</section>
+</section>`;
 
-<!-- @include:site-footer -->
-    <script type="module" src="/src/not-found-page.ts"></script>
-</body>
-</html>
+export async function mount(ctx: PageContext): Promise<void> {
+  document.title = "Page non trouvée - Gasape films";
+  ctx.root.innerHTML = NOT_FOUND_HTML;
+}

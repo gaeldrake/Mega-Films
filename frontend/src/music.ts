@@ -5,6 +5,7 @@
 
 import { API_BASE, api, apiUrl, errorMessage } from "./api";
 import { byId, escapeHtml, getAppConfig, safeUrl } from "./dom";
+import { spaNavigate } from "./nav";
 import { showPremiumModal, showToast } from "./ui";
 import type { DownloadTrackResponse, PlayTrackResponse, Track } from "./types/api";
 
@@ -189,7 +190,7 @@ export function initMusicPage(): void {
 
   document.querySelectorAll<HTMLElement>("[data-artist-id]").forEach((el: HTMLElement) => {
     el.addEventListener("click", () => {
-      window.location.href = `/music?artist=${el.dataset.artistId ?? ""}`;
+      spaNavigate(`/music?artist=${el.dataset.artistId ?? ""}`);
     });
   });
 }

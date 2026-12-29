@@ -91,13 +91,17 @@ Ce mode est désactivé par défaut et interdit en production.
 ## Structure (front/back séparés, deux hébergeurs)
 
 ```
-frontend/               Hébergeur A — app.mondomaine.com (Vite multi-pages)
-  package.json          Scripts : dev (Vite :5173), check, build:vite, preview
-  vite.config.mts       Proxy dev vers http://localhost:5000 (repli si VITE_API_URL vide)
+frontend/               Hébergeur A — app.mondomaine.com (SPA Vite, un seul index.html)
+  package.json          Scripts : dev (Vite :5173), check, build, preview
+  vite.config.mts       Mode SPA + proxy dev vers http://localhost:5000
   .env.example          VITE_API_URL=http://localhost:5000 (base du backend, jamais en dur)
-  *.html, admin/*.html  Pages statiques (mêmes URLs visibles qu'avant)
+  index.html            Shell persistant unique (navbar, pied de page, mini-lecteur)
   partials/             Navbar/footer/sidebar partagés
+  public/_redirects     Repli SPA pour Netlify (`/* → /index.html 200`)
+  vercel.json           Repli SPA pour Vercel
   public/css/styles.css CSS du site (copie identique de l'ancien static/css)
+  src/router.ts         Routeur History API (pages lazy via import(), admin compris)
+  src/pages/            Markup de chaque page (mêmes URLs visibles qu'avant)
   src/                  TypeScript strict (sans React ni Vue)
 
 backend/                Hébergeur B — api.mondomaine.com (Flask, API uniquement)
@@ -144,7 +148,19 @@ npm run build
 
 Les fichiers statiques sont produits dans `frontend/dist/`.
 
-Servir `frontend/dist/` sur app.mondomaine.com avec les réécritures
-décrites dans `frontend/vite.config.mts` (fallback SPA par page :
-`/movie/*` → `player.html`, `/admin/*`, etc.), et le backend sur
-api.mondomaine.com.
+Servir `frontend/dist/` sur app.mondomaine.com, et le backend sur
+api.mondomaine.com. Le frontend est une SPA : un seul `index.html`,
+et le routeur TypeScript affiche la page correspondant à l'URL sans
+rechargement (la musique continue pendant la navigation ; seule la
+redirection Stripe recharge le document). L'hébergeur du frontend
+doit donc appliquer le repli suivant : toute URL de page inconnue
+est servie par `/index.html` (statut 200), le routeur affichant
+ensuite la page — ou la 404 du routeur si l'URL n'existe pas.
+
+- Netlify / Cloudflare Pages : `frontend/public/_redirects` est
+  copié dans `dist/` par Vite (`/*    /index.html   200`).
+- Vercel : `frontend/vercel.json` (à la racine du projet déployé)
+  contient la réécriture équivalente.
+- Nginx : `location / { try_files $uri $uri/ /index.html; }`
+- Apache : dans le `.htaccess` de `dist/`, un `RewriteCond` sur
+  `!-f`/`!-d` puis `RewriteRule ^ index.html [L]`.

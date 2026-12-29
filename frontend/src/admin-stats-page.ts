@@ -5,10 +5,14 @@
  * dans le template Jinja d'origine).
  */
 
-import "./admin";
+import { initAdminPage } from "./admin";
 import { API_BASE, api, errorMessage } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
-import { loadAdminShell, setTextById, setVisibleById } from "./shell";
+import { spaNavigate, spaReload } from "./nav";
+import type { PageContext } from "./router";
+
+let activeSignal: AbortSignal | undefined;
+import { guardAdminUser, setTextById, setVisibleById } from "./shell";
 import type { AdminStatsCounters, AdminStatsResponse, Movie, Track } from "./types/api";
 
 function posterUrl(raw: string | null, id: number): string {
@@ -92,55 +96,60 @@ function showAdminError(error: unknown): void {
   setVisibleById("adminError", true);
 }
 
-const admin = await loadAdminShell();
-if (admin) {
-  try {
-    const response: AdminStatsResponse = await api.get<AdminStatsResponse>("/api/admin/stats");
-    const stats: AdminStatsCounters = response.data.stats;
-
-    setTextById("kpiTotalViews", String(stats.total_views));
-    setTextById("kpiTotalPlays", String(stats.total_plays));
-    setTextById("kpiNewUsers", String(stats.new_users));
-    setTextById("kpiRevenue", `${Math.round(stats.revenue)}€`);
-    setTextById("sideMovies", String(stats.movies));
-    setTextById("sideTracks", String(stats.tracks));
-
-    renderActivityChart();
-
-    const total: number = Math.max(stats.users, 1);
-    const freeCount: number = stats.users - stats.premium_users;
-    const dist: HTMLElement | null = byId("planDistribution");
-    if (dist) {
-      dist.innerHTML =
-        planBar("Gratuit", freeCount, "var(--accent)", total) +
-        planBar("Premium", stats.premium_users, "var(--warning)", total) +
-        planBar("Family", stats.family_users, "var(--success)", total) +
-        planBar("Basic", stats.basic_users, "var(--primary-light)", total);
+export async function mountPage(ctx: PageContext): Promise<(() => void) | void> {
+  activeSignal = ctx.signal;
+  const admin = ctx.user;
+  if (!guardAdminUser(admin)) return;
+  const cleanupAdmin: () => void = initAdminPage(ctx.signal);
+  byId("adminRetryBtn")?.addEventListener("click", () => {
+    spaReload();
+  });
+  if (admin) {
+    try {
+      const response: AdminStatsResponse = await api.get<AdminStatsResponse>("/api/admin/stats", activeSignal);
+      const stats: AdminStatsCounters = response.data.stats;
+  
+      setTextById("kpiTotalViews", String(stats.total_views));
+      setTextById("kpiTotalPlays", String(stats.total_plays));
+      setTextById("kpiNewUsers", String(stats.new_users));
+      setTextById("kpiRevenue", `${Math.round(stats.revenue)}€`);
+      setTextById("sideMovies", String(stats.movies));
+      setTextById("sideTracks", String(stats.tracks));
+  
+      renderActivityChart();
+  
+      const total: number = Math.max(stats.users, 1);
+      const freeCount: number = stats.users - stats.premium_users;
+      const dist: HTMLElement | null = byId("planDistribution");
+      if (dist) {
+        dist.innerHTML =
+          planBar("Gratuit", freeCount, "var(--accent)", total) +
+          planBar("Premium", stats.premium_users, "var(--warning)", total) +
+          planBar("Family", stats.family_users, "var(--success)", total) +
+          planBar("Basic", stats.basic_users, "var(--primary-light)", total);
+      }
+  
+      const moviesBody: HTMLElement | null = byId("topMoviesBody");
+      if (moviesBody) {
+        moviesBody.innerHTML =
+          response.data.top_movies.length > 0
+            ? response.data.top_movies.map(topMovieRow).join("")
+            : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px;">Aucune donnée</td></tr>';
+      }
+  
+      const tracksBody: HTMLElement | null = byId("topTracksBody");
+      if (tracksBody) {
+        tracksBody.innerHTML =
+          response.data.top_tracks.length > 0
+            ? response.data.top_tracks.map(topTrackRow).join("")
+            : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px;">Aucune donnée</td></tr>';
+      }
+  
+      setVisibleById("adminLoading", false);
+      setVisibleById("adminContent", true);
+    } catch (error) {
+      showAdminError(error);
     }
-
-    const moviesBody: HTMLElement | null = byId("topMoviesBody");
-    if (moviesBody) {
-      moviesBody.innerHTML =
-        response.data.top_movies.length > 0
-          ? response.data.top_movies.map(topMovieRow).join("")
-          : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px;">Aucune donnée</td></tr>';
-    }
-
-    const tracksBody: HTMLElement | null = byId("topTracksBody");
-    if (tracksBody) {
-      tracksBody.innerHTML =
-        response.data.top_tracks.length > 0
-          ? response.data.top_tracks.map(topTrackRow).join("")
-          : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px;">Aucune donnée</td></tr>';
-    }
-
-    setVisibleById("adminLoading", false);
-    setVisibleById("adminContent", true);
-  } catch (error) {
-    showAdminError(error);
   }
+  return cleanupAdmin;
 }
-
-byId("adminRetryBtn")?.addEventListener("click", () => {
-  window.location.reload();
-});

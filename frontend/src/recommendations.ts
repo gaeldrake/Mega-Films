@@ -5,15 +5,17 @@
 
 import { API_BASE, api } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
+import { spaNavigate } from "./nav";
 import { playTrack, trackCard } from "./music";
 import type { ForYouResponse, Movie, RecommendationReason } from "./types/api";
 
-export async function loadRecommendations(): Promise<void> {
+export async function loadRecommendations(signal?: AbortSignal): Promise<void> {
   const container: HTMLElement | null = byId("recommendationsSection");
   if (!container) return;
 
   try {
-    const data: ForYouResponse = await api.get<ForYouResponse>("/api/recommendations/for-you");
+    const data: ForYouResponse = await api.get<ForYouResponse>("/api/recommendations/for-you", signal);
+    if (signal?.aborted) return;
     renderRecommendations(container, data.data);
   } catch {
     /* ignore */
@@ -75,7 +77,7 @@ export function movieCard(m: Movie): string {
   return `
     <div class="movie-card" data-movie-slug="${escapeHtml(m.slug || "")}">
       <div class="movie-poster">
-        <img src="${poster}" alt="${escapeHtml(m.title)}" loading="lazy">
+        <img src="${poster}" alt="${escapeHtml(m.title)}" loading="lazy" width="400" height="600" decoding="async">
         <div class="overlay"><div class="play-overlay-btn"><i class="fas fa-play"></i></div></div>
         <div class="movie-badges">
           <span class="badge badge-${m.access_type === "premium" ? "premium" : "free"}">${m.access_type === "premium" ? '<i class="fas fa-crown"></i> Premium' : "Gratuit"}</span>
@@ -100,7 +102,7 @@ export function movieCard(m: Movie): string {
 export function bindMovieCards(scope: ParentNode = document): void {
   scope.querySelectorAll<HTMLElement>("[data-movie-slug]").forEach((card: HTMLElement) => {
     card.addEventListener("click", () => {
-      window.location.href = `/movie/${encodeURIComponent(card.dataset.movieSlug ?? "")}`;
+      spaNavigate(`/movie/${encodeURIComponent(card.dataset.movieSlug ?? "")}`);
     });
   });
 }

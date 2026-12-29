@@ -5,10 +5,14 @@
  * pochette et l'indice de durée sont déjà gérés par admin.ts.
  */
 
-import "./admin";
+import { initAdminPage } from "./admin";
 import { apiUrl, api, errorMessage, getCsrfToken } from "./api";
 import { byId } from "./dom";
-import { loadAdminShell, setTextById, setVisibleById } from "./shell";
+import { spaNavigate, spaReload } from "./nav";
+import type { PageContext } from "./router";
+
+let activeSignal: AbortSignal | undefined;
+import { guardAdminUser, setTextById, setVisibleById } from "./shell";
 import type { Artist, ArtistsResponse } from "./types/api";
 
 function inputValue(id: string): string {
@@ -69,6 +73,7 @@ async function submitTrack(): Promise<void> {
       headers: { "X-CSRFToken": getCsrfToken() },
       body: formData,
       credentials: "include",
+      signal: activeSignal,
     });
     const data: { status?: string; message?: string } = (await resp.json()) as {
       status?: string;
@@ -77,29 +82,35 @@ async function submitTrack(): Promise<void> {
     if (!resp.ok || data.status !== "success") {
       throw new Error(data.message ?? "Erreur lors de la création de la piste.");
     }
-    window.location.href = "/admin/music";
+    spaNavigate("/admin/music");
   } catch (error) {
     showFormError(error);
     if (submitBtn) submitBtn.disabled = false;
   }
 }
 
-const admin = await loadAdminShell();
-setTextById("adminErrorMessage", "Impossible de charger les données.");
-if (admin) {
-  setVisibleById("adminLoading", false);
-  setVisibleById("adminContent", true);
-  void loadArtistSuggestions();
-
-  byId<HTMLFormElement>("addTrackForm")?.addEventListener("submit", (e: SubmitEvent) => {
-    e.preventDefault();
-    void submitTrack();
+export async function mountPage(ctx: PageContext): Promise<(() => void) | void> {
+  activeSignal = ctx.signal;
+  const admin = ctx.user;
+  if (!guardAdminUser(admin)) return;
+  const cleanupAdmin: () => void = initAdminPage(ctx.signal);
+  byId("adminRetryBtn")?.addEventListener("click", () => {
+    spaReload();
   });
+  // Type local utilisé uniquement pour la clarté des suggestions.
+  setTextById("adminErrorMessage", "Impossible de charger les données.");
+  if (admin) {
+    setVisibleById("adminLoading", false);
+    setVisibleById("adminContent", true);
+    void loadArtistSuggestions();
+  
+    byId<HTMLFormElement>("addTrackForm")?.addEventListener("submit", (e: SubmitEvent) => {
+      e.preventDefault();
+      void submitTrack();
+    });
+  }
+  return cleanupAdmin;
 }
-
-byId("adminRetryBtn")?.addEventListener("click", () => {
-  window.location.reload();
-});
 
 // Type local utilisé uniquement pour la clarté des suggestions.
 export type { Artist };

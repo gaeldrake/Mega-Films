@@ -6,6 +6,7 @@
 
 import { apiUrl, api, errorMessage, getCsrfToken } from "./api";
 import { byId, getAppConfig } from "./dom";
+import { spaReload } from "./nav";
 import { showPremiumModal, showToast } from "./ui";
 import type { ReviewPostResponse, WatchlistToggleResponse } from "./types/api";
 
@@ -36,7 +37,7 @@ async function submitReview(movieId: string, rating: number, comment: string): P
   try {
     await api.post<ReviewPostResponse>(`/api/movies/${movieId}/reviews`, { rating, comment });
     showToast("Avis enregistré !", "success");
-    location.reload();
+    spaReload();
   } catch (error) {
     showToast(errorMessage(error, "Erreur serveur"), "error");
   }
@@ -112,7 +113,7 @@ export function initVideoQualitySelector(): void {
  * Liaisons propres à la page /movie/<slug> (script inline historique +
  * actions globales de app.js).
  */
-export function initPlayerPage(): void {
+export function initPlayerPage(signal?: AbortSignal): void {
   const watchlistBtn: HTMLButtonElement | null = byId<HTMLButtonElement>("watchlistBtn");
   watchlistBtn?.addEventListener("click", () => {
     void toggleWatchlist(watchlistBtn.dataset.movieId ?? "", watchlistBtn);
@@ -177,6 +178,7 @@ export function initPlayerPage(): void {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
             body: JSON.stringify({ progress }),
+            signal,
           }).catch(() => undefined);
         }
       }

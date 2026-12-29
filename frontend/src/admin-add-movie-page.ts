@@ -5,10 +5,14 @@
  * de l'affiche, puis redirection vers la liste admin.
  */
 
-import "./admin";
+import { initAdminPage } from "./admin";
 import { apiUrl, api, errorMessage, getCsrfToken } from "./api";
 import { byId, escapeHtml } from "./dom";
-import { loadAdminShell, setTextById, setVisibleById } from "./shell";
+import { spaNavigate, spaReload } from "./nav";
+import type { PageContext } from "./router";
+
+let activeSignal: AbortSignal | undefined;
+import { guardAdminUser, setTextById, setVisibleById } from "./shell";
 import type { Genre, GenresResponse } from "./types/api";
 
 function inputValue(id: string): string {
@@ -93,6 +97,7 @@ async function submitMovie(form: HTMLFormElement): Promise<void> {
       headers: { "X-CSRFToken": getCsrfToken() },
       body: formData,
       credentials: "include",
+      signal: activeSignal,
     });
     const data: { status?: string; message?: string } = (await resp.json()) as {
       status?: string;
@@ -101,33 +106,38 @@ async function submitMovie(form: HTMLFormElement): Promise<void> {
     if (!resp.ok || data.status !== "success") {
       throw new Error(data.message ?? "Erreur lors de la création du film.");
     }
-    window.location.href = "/admin/movies";
+    spaNavigate("/admin/movies");
   } catch (error) {
     showFormError(error);
     if (submitBtn) submitBtn.disabled = false;
   }
 }
 
-const admin = await loadAdminShell();
-if (admin) {
-  try {
-    const response: GenresResponse = await api.get<GenresResponse>("/api/movies/genres");
-    renderGenres(response.data);
-  } catch {
-    renderGenres([]);
-  }
-  bindPosterPreview();
-
-  byId<HTMLFormElement>("addMovieForm")?.addEventListener("submit", (e: SubmitEvent) => {
-    e.preventDefault();
-    void submitMovie(e.currentTarget as HTMLFormElement);
+export async function mountPage(ctx: PageContext): Promise<(() => void) | void> {
+  activeSignal = ctx.signal;
+  const admin = ctx.user;
+  if (!guardAdminUser(admin)) return;
+  const cleanupAdmin: () => void = initAdminPage(ctx.signal);
+  byId("adminRetryBtn")?.addEventListener("click", () => {
+    spaReload();
   });
-
-  setVisibleById("adminLoading", false);
-  setVisibleById("adminContent", true);
+  setTextById("adminErrorMessage", "Impossible de charger les données.");
+  if (admin) {
+    try {
+      const response: GenresResponse = await api.get<GenresResponse>("/api/movies/genres", activeSignal);
+      renderGenres(response.data);
+    } catch {
+      renderGenres([]);
+    }
+    bindPosterPreview();
+  
+    byId<HTMLFormElement>("addMovieForm")?.addEventListener("submit", (e: SubmitEvent) => {
+      e.preventDefault();
+      void submitMovie(e.currentTarget as HTMLFormElement);
+    });
+  
+    setVisibleById("adminLoading", false);
+    setVisibleById("adminContent", true);
+  }
+  return cleanupAdmin;
 }
-
-byId("adminRetryBtn")?.addEventListener("click", () => {
-  window.location.reload();
-});
-setTextById("adminErrorMessage", "Impossible de charger les données.");

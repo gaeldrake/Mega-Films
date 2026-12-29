@@ -1,4 +1,5 @@
 import { apiUrl } from "./api";
+import { spaNavigate } from "./nav";
 /**
  * Bootstrap commun des pages frontend statiques (Vite multi-pages).
  *
@@ -25,7 +26,7 @@ export function setVisibleById(id: string, visible: boolean): void {
 }
 
 /** Onglet actif de la navigation publique selon l'URL courante. */
-function applyActiveNav(): void {
+export function applyActiveNav(): void {
   const path: string = window.location.pathname;
   document.querySelectorAll<HTMLElement>("[data-nav-link]").forEach((el: HTMLElement) => {
     const key: string | undefined = el.dataset.navLink;
@@ -64,6 +65,27 @@ function applyActiveAdminNav(): void {
   });
 }
 
+/** Réinitialise la navbar en mode visiteur (après déconnexion, en SPA). */
+export function applyAnonymousHeader(): void {
+  const body: HTMLElement | null = document.body;
+  if (body) {
+    body.dataset.isAuthenticated = "false";
+    body.dataset.isPremium = "false";
+    body.dataset.userId = "";
+  }
+  setVisibleById("navProfileLink", false);
+  setVisibleById("logoutBtn", false);
+  setVisibleById("navLoginLink", true);
+  setVisibleById("navSignupLink", true);
+  setVisibleById("mobileProfileLink", false);
+  setVisibleById("logoutBtnMobile", false);
+  setVisibleById("mobileLoginLink", true);
+  setVisibleById("mobileSignupLink", true);
+  setTextById("navUsername", "");
+  setTextById("mobileUsername", "");
+  setVisibleById("adBanner", true);
+}
+
 /** Bascule les branches connecté/visiteur de la navbar publique. */
 export function applyAuthenticatedHeader(username: string, isPremium: boolean): void {
   setVisibleById("navProfileLink", true);
@@ -80,7 +102,10 @@ export function applyAuthenticatedHeader(username: string, isPremium: boolean): 
   setVisibleById("adBanner", !isPremium);
 }
 
-export async function loadShellConfig(): Promise<void> {
+let shellConfigPromise: Promise<void> | null = null;
+let currentUserPromise: Promise<UserPrivate | null> | null = null;
+
+async function loadShellConfigOnce(): Promise<void> {
   try {
     const response: Response = await fetch(apiUrl("/api/csrf"), { credentials: "include" });
     if (response.ok) {
@@ -98,11 +123,25 @@ export async function loadShellConfig(): Promise<void> {
   }
 }
 
-/** Utilisateur courant via session/JWT cookie, ou null si visiteur (401). */
-export async function loadCurrentUser(): Promise<UserPrivate | null> {
+/** Configuration CSRF… chargée une seule fois (cache SPA), sauf refresh explicite. */
+export function loadShellConfig(): Promise<void> {
+  shellConfigPromise ??= loadShellConfigOnce();
+  return shellConfigPromise;
+}
+
+/** Utilisateur courant via session/JWT cookie, ou null si visiteur (401). Mis en cache. */
+export function loadCurrentUser(): Promise<UserPrivate | null> {
+  currentUserPromise ??= loadCurrentUserOnce();
+  return currentUserPromise;
+}
+
+async function loadCurrentUserOnce(): Promise<UserPrivate | null> {
   try {
     const response: Response = await fetch(apiUrl("/auth/api/me"), { credentials: "include" });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      applyAnonymousHeader();
+      return null;
+    }
     const data: MeResponse = (await response.json()) as MeResponse;
     const body: HTMLElement | null = document.body;
     if (body) {
@@ -117,10 +156,20 @@ export async function loadCurrentUser(): Promise<UserPrivate | null> {
   }
 }
 
+/**
+ * Force le rechargement CSRF + /auth/api/me (après connexion,
+ * déconnexion ou expiration de session), puis ré-applique l'en-tête.
+ */
+export async function refreshSession(): Promise<UserPrivate | null> {
+  shellConfigPromise = null;
+  currentUserPromise = null;
+  return loadPublicShell();
+}
+
 /** Garde des pages connectées (équivalent `@login_required` côté client). */
 export async function requireUser(): Promise<UserPrivate | null> {
   const user: UserPrivate | null = await loadCurrentUser();
-  if (!user) window.location.replace("/auth/login");
+  if (!user) spaNavigate("/auth/login");
   return user;
 }
 
@@ -133,16 +182,14 @@ export async function loadAdminShell(): Promise<UserPrivate | null> {
   await loadShellConfig();
   const user: UserPrivate | null = await loadCurrentUser();
   if (!user) {
-    window.location.replace("/auth/login");
+    spaNavigate("/auth/login");
     return null;
   }
   if (!user.is_admin) {
-    window.location.replace("/");
+    spaNavigate("/");
     return null;
   }
-  setTextById("adminUsername", user.username);
-  setTextById("adminUserInitial", user.username.charAt(0).toUpperCase());
-  applyActiveAdminNav();
+  applyAdminChrome(user);
   return user;
 }
 
@@ -156,4 +203,45 @@ export async function loadPublicShell(): Promise<UserPrivate | null> {
     document.getElementById("navbar")?.classList.add("scrolled");
   }
   return loadCurrentUser();
+}
+
+/** Applique l'en-tête admin (nom, initiale, onglet actif) pour l'utilisateur fourni. */
+export function applyAdminChrome(user: UserPrivate): void {
+  setTextById("adminUsername", user.username);
+  setTextById("adminUserInitial", user.username.charAt(0).toUpperCase());
+  applyActiveAdminNav();
+}
+
+/**
+ * Garde des pages admin en SPA à partir de l'utilisateur déjà résolu
+ * par le routeur : retourne false (et navigue) si l'accès est refusé.
+ */
+export function guardAdminUser(user: UserPrivate | null): boolean {
+  if (!user) {
+    spaNavigate("/auth/login");
+    return false;
+  }
+  if (!user.is_admin) {
+    spaNavigate("/");
+    return false;
+  }
+  applyAdminChrome(user);
+  return true;
+}
+
+/** État visuel de la chrome publique selon l'URL (onglet actif, navbar opaque). */
+export function applyPublicChrome(): void {
+  applyActiveNav();
+  const path: string = window.location.pathname;
+  const navbar: HTMLElement | null = document.getElementById("navbar");
+  if (
+    path === "/music" ||
+    path === "/pricing" ||
+    path === "/auth/login" ||
+    path.startsWith("/auth/")
+  ) {
+    navbar?.classList.add("scrolled");
+  } else {
+    navbar?.classList.remove("scrolled");
+  }
 }

@@ -21,7 +21,8 @@
 import { API_BASE, api, errorMessage } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
 import { bindMovieCards } from "./recommendations";
-import { loadPublicShell, setTextById, setVisibleById } from "./shell";
+import type { PageContext } from "./router";
+import { setTextById, setVisibleById } from "./shell";
 import type {
   Genre,
   GenresResponse,
@@ -29,7 +30,6 @@ import type {
   MoviesListResponse,
   MoviesPagination,
 } from "./types/api";
-import "./navbar";
 
 const PER_PAGE = 20;
 const SORT_VALUES: readonly string[] = ["newest", "rating", "views", "title"];
@@ -45,6 +45,7 @@ interface CatalogState {
 let state: CatalogState = readStateFromUrl();
 let cachedGenres: Genre[] | null = null;
 let loadSequence = 0;
+let activeSignal: AbortSignal | undefined;
 
 // ------------------------------------------------------------------ URL / état
 
@@ -253,10 +254,10 @@ async function loadCatalog(): Promise<void> {
     params.set("sort", state.sort === "title" ? "title_asc" : state.sort);
 
     const requests: [Promise<MoviesListResponse>, Promise<GenresResponse>] = [
-      api.get<MoviesListResponse>(`/api/movies/?${params.toString()}`),
+      api.get<MoviesListResponse>(`/api/movies/?${params.toString()}`, activeSignal),
       cachedGenres
         ? Promise.resolve({ status: "success", data: cachedGenres })
-        : api.get<GenresResponse>("/api/movies/genres"),
+        : api.get<GenresResponse>("/api/movies/genres", activeSignal),
     ];
     const [moviesResponse, genresResponse] = await Promise.all(requests);
     if (sequence !== loadSequence) return; // une navigation plus récente a pris le relais
@@ -330,20 +331,14 @@ function bindCatalogControls(): void {
     void loadCatalog();
   });
 
-  window.addEventListener("popstate", () => {
-    state = readStateFromUrl();
-    syncControlsFromState();
-    void loadCatalog();
-  });
+  // Pas d'écouteur popstate propre : le routeur SPA remonte la page
+  // à chaque changement d'URL (précédent/suivant), l'état est relu alors.
 }
 
-// ------------------------------------------------------------------ démarrage
-// 1) Configuration (CSRF + utilisateur) pour que les modules partagés
-//    initialisés par app.ts lisent le bon état (connecté/premium).
-// 2) Initialisation des modules existants (navbar, recherche, thème…).
-// 3) Rendu du catalogue via l'API.
-await loadPublicShell();
-await import("./app");
-bindCatalogControls();
-syncControlsFromState();
-void loadCatalog();
+export async function mountPage(ctx: PageContext): Promise<void> {
+  activeSignal = ctx.signal;
+  state = readStateFromUrl();
+  bindCatalogControls();
+  syncControlsFromState();
+  void loadCatalog();
+}

@@ -7,8 +7,9 @@
 
 import { API_BASE, api, errorMessage } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
-import { initMusicCards, initMusicPage } from "./music";
-import { loadPublicShell, setTextById, setVisibleById } from "./shell";
+import { initDownloadButtons, initMusicCards, initMusicPage } from "./music";
+import type { PageContext } from "./router";
+import { setTextById, setVisibleById } from "./shell";
 import type {
   Artist,
   ArtistsResponse,
@@ -17,7 +18,6 @@ import type {
   Track,
   UserPrivate,
 } from "./types/api";
-import "./navbar";
 
 const TAB_VALUES: readonly string[] = ["all", "free", "premium", "trending"];
 
@@ -29,6 +29,7 @@ interface MusicState {
 let state: MusicState = readStateFromUrl();
 let currentUser: UserPrivate | null = null;
 let loadSequence = 0;
+let activeSignal: AbortSignal | undefined;
 
 function readStateFromUrl(): MusicState {
   const params: URLSearchParams = new URLSearchParams(window.location.search);
@@ -208,7 +209,7 @@ function showStateBlock(id: string | null): void {
 
 async function loadTopArtists(): Promise<void> {
   try {
-    const response: ArtistsResponse = await api.get<ArtistsResponse>("/api/music/artists");
+    const response: ArtistsResponse = await api.get<ArtistsResponse>("/api/music/artists", activeSignal);
     const top: Artist[] = response.data.slice(0, 10);
     const slider: HTMLElement | null = byId("topArtistsSlider");
     if (slider && top.length > 0) {
@@ -237,7 +238,7 @@ async function loadTracks(): Promise<void> {
     if (state.tab === "trending") params.set("trending", "true");
 
     const response: MusicTracksResponse =
-      await api.get<MusicTracksResponse>(`/api/music/tracks?${params.toString()}`);
+      await api.get<MusicTracksResponse>(`/api/music/tracks?${params.toString()}`, activeSignal);
     if (sequence !== loadSequence) return;
 
     if (grid) grid.innerHTML = response.data.map(trackGridCard).join("");
@@ -248,10 +249,10 @@ async function loadTracks(): Promise<void> {
     renderPagination(response.pagination);
     showStateBlock(response.data.length === 0 ? "musicEmpty" : null);
 
-    // Lier les cartes/lignes fraîchement rendues (app.ts les a cherchées
-    // avant l'arrivée des données).
+    // Lier les cartes/lignes fraîchement rendues.
     initMusicCards();
     initMusicPage();
+    initDownloadButtons();
   } catch (error) {
     if (sequence !== loadSequence) return;
     if (grid) grid.innerHTML = "";
@@ -288,16 +289,16 @@ function bindControls(): void {
     void loadTracks();
   });
 
-  window.addEventListener("popstate", () => {
-    state = readStateFromUrl();
-    syncTabs();
-    void loadTracks();
-  });
+  // Pas d'écouteur popstate propre : le routeur SPA remonte la page
+  // à chaque changement d'URL (précédent/suivant), l'état est relu alors.
 }
 
-currentUser = await loadPublicShell();
-await import("./app");
-bindControls();
-syncTabs();
-void loadTopArtists();
-void loadTracks();
+export async function mountPage(ctx: PageContext): Promise<void> {
+  activeSignal = ctx.signal;
+  currentUser = ctx.user;
+  state = readStateFromUrl();
+  bindControls();
+  syncTabs();
+  void loadTopArtists();
+  void loadTracks();
+}

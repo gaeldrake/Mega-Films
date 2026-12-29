@@ -10,14 +10,33 @@ import type { ChatMessage, ChatSendResponse, ChatStreamEvent, ChatViewersRespons
 
 let sseChat: EventSource | null = null;
 let currentRoomId: string | null = null;
+let viewersTimer: ReturnType<typeof setInterval> | null = null;
 
-/** Initialise le chat si la page contient le conteneur `#liveChat`. */
-export function initLiveChatPage(): void {
+/** Ferme le flux SSE du chat et arrête le timer de spectateurs. */
+export function destroyLiveChat(): void {
+  if (sseChat) {
+    sseChat.close();
+    sseChat = null;
+  }
+  if (viewersTimer !== null) {
+    clearInterval(viewersTimer);
+    viewersTimer = null;
+  }
+  currentRoomId = null;
+}
+
+/**
+ * Initialise le chat si la page contient le conteneur `#liveChat`.
+ * Retourne une fonction de nettoyage (à appeler en quittant la page).
+ */
+export function initLiveChatPage(signal?: AbortSignal): () => void {
   const chatContainer: HTMLElement | null = byId("liveChat");
   if (chatContainer) {
     const movieId: string | undefined = chatContainer.dataset.movieId;
     if (movieId) initLiveChat(`movie_${movieId}`);
   }
+  signal?.addEventListener("abort", destroyLiveChat, { once: true });
+  return destroyLiveChat;
 }
 
 function initLiveChat(roomId: string): void {
@@ -42,7 +61,8 @@ function initLiveChat(roomId: string): void {
 
   // Update viewer count every 30s
   void updateViewerCount(roomId);
-  setInterval(() => {
+  if (viewersTimer !== null) clearInterval(viewersTimer);
+  viewersTimer = setInterval(() => {
     void updateViewerCount(roomId);
   }, 30000);
 }

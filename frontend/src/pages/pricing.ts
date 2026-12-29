@@ -1,18 +1,12 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Abonnements - Gasape films</title>
-    <link rel="stylesheet" href="/css/styles.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
-    <meta name="description" content="Gasape films - Films & Musique en Streaming">
-</head>
-<body data-csrf-token="" data-is-authenticated="false" data-is-premium="false" data-user-id="" data-stripe-key="">
-<!-- @include:site-nav -->
+/**
+ * Page SPA `pricing` : markup repris à l'identique de l'ancien
+ * `frontend/pricing.html`, logique dans `../pricing-page.ts` (chargée paresseusement).
+ */
 
-<section class="pricing-section">
+import { mountPage } from "../pricing-page";
+import type { PageContext } from "../router";
+
+const HTML = `<section class="pricing-section">
     <div class="container">
         <div class="section-header">
             <h2>Choisissez votre <span class="gradient-text">Plan</span></h2>
@@ -178,9 +172,10 @@
             </div>
         </div>
     </div>
-</section>
+</section>`;
 
-<!-- @include:site-footer -->
-    <script type="module" src="/src/pricing-page.ts"></script>
-</body>
-</html>
+export async function mount(ctx: PageContext): Promise<(() => void) | void> {
+  document.title = 'Abonnements - Gasape films';
+  ctx.root.innerHTML = HTML;
+  return mountPage(ctx);
+}

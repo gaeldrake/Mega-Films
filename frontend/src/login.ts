@@ -6,6 +6,9 @@
 
 import { api, errorMessage } from "./api";
 import { byId } from "./dom";
+import { spaNavigate } from "./nav";
+import { connectNotificationSSE, initNotifications } from "./notifications";
+import { refreshSession } from "./shell";
 import { showToast } from "./ui";
 import type { LoginResponse, PasswordResetResponse, RegisterResponse } from "./types/api";
 
@@ -44,7 +47,7 @@ function inputValue(id: string): string {
   return byId<HTMLInputElement>(id)?.value ?? "";
 }
 
-export function initLoginPage(): void {
+export function initLoginPage(signal?: AbortSignal): void {
   if (!byId("loginForm")) return;
 
   document.querySelectorAll<HTMLElement>(".auth-tab").forEach((btn: HTMLElement) => {
@@ -69,14 +72,21 @@ export function initLoginPage(): void {
     }
 
     try {
-      const data: LoginResponse = await api.post<LoginResponse>("/auth/api/login", {
-        email: inputValue("loginEmail"),
-        password: inputValue("loginPassword"),
-        remember: byId<HTMLInputElement>("rememberMe")?.checked ?? false,
-      });
+      const data: LoginResponse = await api.post<LoginResponse>(
+        "/auth/api/login",
+        {
+          email: inputValue("loginEmail"),
+          password: inputValue("loginPassword"),
+          remember: byId<HTMLInputElement>("rememberMe")?.checked ?? false,
+        },
+        signal,
+      );
       showToast("✅ " + data.message, "success");
+      await refreshSession();
+      initNotifications();
+      connectNotificationSSE();
       setTimeout(() => {
-        window.location.href = "/";
+        if (!signal?.aborted) spaNavigate("/");
       }, 1000);
     } catch (error) {
       showToast(errorMessage(error, "Erreur serveur"), "error");
@@ -97,14 +107,21 @@ export function initLoginPage(): void {
     }
 
     try {
-      const data: RegisterResponse = await api.post<RegisterResponse>("/auth/api/register", {
-        username: inputValue("signupName"),
-        email: inputValue("signupEmail"),
-        password: inputValue("signupPassword"),
-      });
+      const data: RegisterResponse = await api.post<RegisterResponse>(
+        "/auth/api/register",
+        {
+          username: inputValue("signupName"),
+          email: inputValue("signupEmail"),
+          password: inputValue("signupPassword"),
+        },
+        signal,
+      );
       showToast("✅ " + data.message, "success");
+      await refreshSession();
+      initNotifications();
+      connectNotificationSSE();
       setTimeout(() => {
-        window.location.href = "/";
+        if (!signal?.aborted) spaNavigate("/");
       }, 1500);
     } catch (error) {
       showToast(errorMessage(error, "Erreur serveur"), "error");
@@ -122,6 +139,7 @@ export function initLoginPage(): void {
       const data: PasswordResetResponse = await api.post<PasswordResetResponse>(
         "/auth/api/forgot-password",
         { email: inputValue("forgotEmail") },
+        signal,
       );
       showToast("📧 " + data.message, "success");
     } catch (error) {
