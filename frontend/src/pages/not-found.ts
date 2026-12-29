@@ -23,6 +23,6 @@ const NOT_FOUND_HTML = `
 </section>`;
 
 export async function mount(ctx: PageContext): Promise<void> {
-  document.title = "Page non trouvée - Gasape films";
+  document.title = "Page non trouvée - Mega Films";
   ctx.root.innerHTML = NOT_FOUND_HTML;
 }

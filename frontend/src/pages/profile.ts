@@ -127,7 +127,7 @@ const HTML = `<section class="catalog-page">
 </section>`;
 
 export async function mount(ctx: PageContext): Promise<(() => void) | void> {
-  document.title = 'Mon Profil - Gasape films';
+  document.title = 'Mon Profil - Mega Films';
   ctx.root.innerHTML = HTML;
   return mountPage(ctx);
 }

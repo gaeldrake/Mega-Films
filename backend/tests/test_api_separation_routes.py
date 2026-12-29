@@ -222,7 +222,14 @@ def test_admin_settings_counts(client, app):
     make_admin_and_user(client, app)
     r = client.get('/api/admin/settings')
     assert r.status_code == 200
-    assert r.get_json()['data'] == {'users': 3, 'movies': 1, 'tracks': 0, 'reviews': 1}
+    assert r.get_json()['data'] == {
+        'users': 3,
+        'movies': 1,
+        'tracks': 0,
+        'reviews': 1,
+        'contact_email': '',
+        'mail_default_sender': 'noreply@localhost',
+    }
 
 
 # ------------------------------------------------------------------ admin : movies

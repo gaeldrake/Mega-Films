@@ -241,7 +241,7 @@ function applyCtaState(user: UserPrivate | null): void {
 }
 
 export async function mount(ctx: PageContext): Promise<(() => void) | void> {
-  document.title = "Gasape films - Films & Musique en Streaming";
+  document.title = "Mega Films - Films & Musique en Streaming";
   ctx.root.innerHTML = HOME_HTML;
   applyCtaState(ctx.user);
 

@@ -661,5 +661,7 @@ export interface AdminSettingsResponse {
     movies: number;
     tracks: number;
     reviews: number;
+    contact_email?: string;
+    mail_default_sender?: string;
   };
 }

@@ -103,7 +103,7 @@ const HTML = `<div class="auth-page">
 </div>`;
 
 export async function mount(ctx: PageContext): Promise<(() => void) | void> {
-  document.title = 'Connexion - StreamVault';
+  document.title = 'Connexion - Mega Films';
   ctx.root.innerHTML = HTML;
   return mountPage(ctx);
 }

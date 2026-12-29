@@ -92,7 +92,7 @@ const HTML = `<section class="catalog-page">
 </section>`;
 
 export async function mount(ctx: PageContext): Promise<(() => void) | void> {
-  document.title = 'Musique - Gasape films';
+  document.title = 'Musique - Mega Films';
   ctx.root.innerHTML = HTML;
   return mountPage(ctx);
 }

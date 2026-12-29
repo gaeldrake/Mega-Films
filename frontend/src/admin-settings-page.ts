@@ -33,11 +33,16 @@ export async function mountPage(ctx: PageContext): Promise<(() => void) | void> 
     try {
       const response: AdminSettingsResponse = await api.get<AdminSettingsResponse>(
         "/api/admin/settings",
+        activeSignal,
       );
       setTextById("dbUsersCount", String(response.data.users));
       setTextById("dbMoviesCount", String(response.data.movies));
       setTextById("dbTracksCount", String(response.data.tracks));
       setTextById("dbReviewsCount", String(response.data.reviews));
+      const contactInput: HTMLInputElement | null = byId<HTMLInputElement>("settingsContactEmail");
+      if (contactInput) contactInput.value = response.data.contact_email ?? "";
+      const senderInput: HTMLInputElement | null = byId<HTMLInputElement>("settingsSenderEmail");
+      if (senderInput) senderInput.value = response.data.mail_default_sender ?? "";
       setVisibleById("adminLoading", false);
       setVisibleById("adminContent", true);
     } catch (error) {

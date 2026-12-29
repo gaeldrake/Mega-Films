@@ -1,4 +1,4 @@
-# StreamVault (Mega-Films)
+# Mega Films
 
 Plateforme de streaming films + musique : pages rendues côté serveur
 (Flask/Jinja2), API REST JSON sous `/api/*`, double authentification
