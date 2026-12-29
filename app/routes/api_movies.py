@@ -99,6 +99,57 @@ def get_featured():
     }), 200
 
 
+def _similar_movies(movie, limit=8):
+    """Films similaires — même requête que ``main.movie_detail`` (page player)."""
+    genre_ids = [g.id for g in movie.genres]
+
+    return Movie.query.filter(
+        Movie.id != movie.id,
+        Movie.is_published == True,
+        Movie.genres.any(Genre.id.in_(genre_ids))
+    ).order_by(Movie.rating.desc()).limit(limit).all()
+
+
+def _movie_episodes(movie):
+    """Épisodes d'une série — même requête que le détail existant."""
+    if movie.content_type == 'series':
+        return [e.to_dict() for e in movie.episodes.order_by(
+            Episode.season, Episode.episode_number
+        ).all()]
+    return []
+
+
+@movies_api.route('/by-slug/<slug>', methods=['GET'])
+def get_movie_by_slug(slug):
+    """Détail d'un film par slug — équivalent JSON de la page ``/movie/<slug>``.
+
+    Même filtre que la page (publié uniquement), même incrément de vues
+    que ``main.movie_detail``/``get_movie``, et mêmes données que le
+    template player : détail, épisodes, films similaires et statut
+    watchlist de l'utilisateur courant (``False`` pour un visiteur).
+    """
+    movie = Movie.query.filter_by(slug=slug, is_published=True).first_or_404()
+
+    # Incrémenter les vues (comme la page et le détail par id)
+    movie.views_count += 1
+    db.session.commit()
+
+    data = movie.to_dict(detail=True)
+    # Champ utilisé par le template player pour choisir lecteur/démo,
+    # absent de to_dict(detail=True) : ajouté en lecture seule ici.
+    data['video_file'] = movie.video_file
+    data['episodes'] = _movie_episodes(movie)
+    data['similar_movies'] = [m.to_dict() for m in _similar_movies(movie)]
+
+    user_id = get_auth_user_id()
+    data['in_watchlist'] = (
+        Watchlist.query.filter_by(user_id=user_id, movie_id=movie.id).first() is not None
+        if user_id else False
+    )
+
+    return jsonify({'status': 'success', 'data': data}), 200
+
+
 @movies_api.route('/<int:movie_id>', methods=['GET'])
 def get_movie(movie_id):
     """Récupère les détails d'un film."""
@@ -108,17 +159,24 @@ def get_movie(movie_id):
     movie.views_count += 1
     db.session.commit()
 
-    # Épisodes si c'est une série
-    episodes = []
-    if movie.content_type == 'series':
-        episodes = [e.to_dict() for e in movie.episodes.order_by(
-            Episode.season, Episode.episode_number
-        ).all()]
-
     data = movie.to_dict(detail=True)
-    data['episodes'] = episodes
+    data['episodes'] = _movie_episodes(movie)
 
     return jsonify({'status': 'success', 'data': data}), 200
+
+
+@movies_api.route('/<int:movie_id>/similar', methods=['GET'])
+def get_similar_movies(movie_id):
+    """Films similaires à un film — même requête que la page player."""
+    movie = get_object_or_404(Movie, movie_id)
+    limit = request.args.get('limit', 8, type=int)
+
+    similar = _similar_movies(movie, limit=limit)
+
+    return jsonify({
+        'status': 'success',
+        'data': [m.to_dict() for m in similar]
+    }), 200
 
 
 @movies_api.route('/<int:movie_id>/reviews', methods=['GET'])
@@ -272,6 +330,16 @@ def create_movie():
     if 'backdrop' in request.files:
         backdrop_path = save_file(request.files['backdrop'], 'posters', 'image', (1920, 1080))
         movie.backdrop = backdrop_path
+
+    # Visibilité : mêmes noms que le formulaire de la page admin.
+    # Appliqués seulement si le champ est présent (les clients API qui
+    # ne les envoient pas conservent les valeurs par défaut du modèle).
+    if 'is_published' in request.form:
+        movie.is_published = request.form.get('is_published') in ('on', 'true', '1')
+    if 'is_featured' in request.form:
+        movie.is_featured = request.form.get('is_featured') in ('on', 'true', '1')
+    if 'is_trending' in request.form:
+        movie.is_trending = request.form.get('is_trending') in ('on', 'true', '1')
 
     # Genres
     genre_ids = request.form.getlist('genres')

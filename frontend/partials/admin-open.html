@@ -1,0 +1,98 @@
+<div class="admin-wrapper">
+
+  <!-- SIDEBAR -->
+  <aside class="admin-sidebar" id="adminSidebar">
+    <div class="sidebar-brand">
+      <i class="fas fa-play-circle"></i>
+      Stream<span class="accent">Vault</span>
+      <span class="admin-badge">ADMIN</span>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Principal</div>
+      <a href="/admin/" class="sidebar-link" data-admin-nav="dashboard">
+        <i class="fas fa-chart-pie"></i> Tableau de bord
+      </a>
+      <a href="/admin/stats" class="sidebar-link" data-admin-nav="stats">
+        <i class="fas fa-chart-line"></i> Statistiques
+      </a>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Contenu</div>
+      <a href="/admin/movies" class="sidebar-link" data-admin-nav="movies">
+        <i class="fas fa-film"></i> Films & Séries
+      </a>
+      <a href="/admin/music" class="sidebar-link" data-admin-nav="music">
+        <i class="fas fa-music"></i> Musique
+      </a>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Utilisateurs</div>
+      <a href="/admin/users" class="sidebar-link" data-admin-nav="users">
+        <i class="fas fa-users"></i> Utilisateurs
+      </a>
+      <a href="#" class="sidebar-link">
+        <i class="fas fa-crown"></i> Abonnements
+        <span class="link-badge" id="sidebarPremiumCount">—</span>
+      </a>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Système</div>
+      <a href="/admin/settings" class="sidebar-link" data-admin-nav="settings">
+        <i class="fas fa-cog"></i> Paramètres
+      </a>
+      <a href="/" class="sidebar-link">
+        <i class="fas fa-external-link-alt"></i> Voir le site
+      </a>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="sidebar-user-avatar" id="adminUserInitial"></div>
+        <div class="sidebar-user-info">
+          <strong id="adminUsername"></strong>
+          <span>ADMIN</span>
+        </div>
+      </div>
+      <button class="btn btn-outline w-full" style="justify-content:center;" data-admin-logout>
+        <i class="fas fa-sign-out-alt"></i> Déconnexion
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="admin-main">
+
+    <!-- TOPBAR -->
+    <header class="admin-topbar">
+      <button class="sidebar-toggle" id="sidebarToggle">
+        <i class="fas fa-bars"></i>
+      </button>
+
+      <div class="topbar-breadcrumb">
+        <span>Admin</span>
+        <i class="fas fa-chevron-right" style="font-size:0.6rem;"></i>
+        <span class="current" id="adminBreadcrumb">Tableau de bord</span>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="topbar-search">
+          <input type="text" placeholder="Rechercher..." id="adminSearch">
+          <i class="fas fa-search"></i>
+        </div>
+
+        <button class="theme-toggle" data-admin-theme title="Changer le thème" style="background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-secondary);width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:var(--transition);">
+          <i class="fas fa-sun" id="themeIcon"></i>
+        </button>
+
+        <a href="/" class="btn btn-outline btn-sm">
+          <i class="fas fa-home"></i> <span style="display:none;" class="show-md">Site</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <main class="admin-content">

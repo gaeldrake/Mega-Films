@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Musique - Gasape films</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+    <meta name="description" content="Gasape films - Films & Musique en Streaming">
+</head>
+<body data-csrf-token="" data-is-authenticated="false" data-is-premium="false" data-user-id="" data-stripe-key="">
+<!-- @include:site-nav -->
+
+<section class="catalog-page">
+    <div class="container">
+        <div class="section-header" style="text-align:left;">
+            <h2><i class="fas fa-headphones" style="color:var(--accent)"></i> Musique</h2>
+            <p>Écoutez et téléchargez vos artistes préférés</p>
+        </div>
+
+        <!-- Top Artists Horizontal -->
+        <div style="margin-bottom:48px;display:none;" id="topArtistsSection">
+            <h3 style="margin-bottom:20px;font-size:1.2rem;">
+                <i class="fas fa-star" style="color:var(--warning);margin-right:8px;"></i> Artistes Populaires
+            </h3>
+            <div class="content-slider" style="gap:16px;" id="topArtistsSlider"></div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs" id="musicTabs">
+            <a href="/music?tab=all" class="tab active" data-tab="all">Tout</a>
+            <a href="/music?tab=free" class="tab" data-tab="free">Gratuit</a>
+            <a href="/music?tab=premium" class="tab" data-tab="premium">Premium</a>
+            <a href="/music?tab=trending" class="tab" data-tab="trending">
+                <i class="fas fa-fire"></i> Tendances
+            </a>
+        </div>
+
+        <!-- Ad Banner -->
+        <div class="ad-banner" id="adBanner">
+            <span class="ad-label">Publicité</span>
+            <p>🎵 Écoutez sans publicité et téléchargez en illimité avec Premium</p>
+            <a href="/pricing" class="remove-ads">
+                <i class="fas fa-crown"></i> Passer Premium
+            </a>
+        </div>
+
+        <!-- Loading -->
+        <div style="text-align:center;padding:80px 20px;" id="musicLoading">
+            <i class="fas fa-spinner fa-spin" style="font-size:3rem;color:var(--text-muted);margin-bottom:16px;"></i>
+            <h3 style="color:var(--text-secondary);">Chargement...</h3>
+            <p style="color:var(--text-muted);">Récupération des pistes.</p>
+        </div>
+
+        <!-- Error -->
+        <div style="text-align:center;padding:80px 20px;display:none;" id="musicError">
+            <i class="fas fa-exclamation-circle" style="font-size:3rem;color:var(--text-muted);margin-bottom:16px;"></i>
+            <h3 style="color:var(--text-secondary);">Erreur de chargement</h3>
+            <p style="color:var(--text-muted);" id="musicErrorMessage">Impossible de charger les pistes.</p>
+            <button type="button" class="btn btn-outline" style="margin-top:16px;" id="musicRetryBtn">Réessayer</button>
+        </div>
+
+        <!-- Music Grid -->
+        <div class="music-grid" id="musicGrid"></div>
+
+        <!-- Empty state -->
+        <div style="text-align:center;padding:80px 20px;display:none;" id="musicEmpty">
+            <i class="fas fa-music" style="font-size:3rem;color:var(--text-muted);margin-bottom:16px;"></i>
+            <h3 style="color:var(--text-secondary);">Aucune piste trouvée</h3>
+            <a href="/music" class="btn btn-outline" style="margin-top:16px;">Voir tout</a>
+        </div>
+
+        <!-- Track List Table -->
+        <div style="margin-top:60px;display:none;" id="trackListSection">
+            <h3 style="margin-bottom:24px;">
+                <i class="fas fa-list" style="color:var(--accent);margin-right:8px;"></i> Liste des pistes
+            </h3>
+            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;">
+                <table style="width:100%;border-collapse:collapse;">
+                    <thead>
+                        <tr style="border-bottom:1px solid var(--border);">
+                            <th style="padding:14px 20px;text-align:left;color:var(--text-muted);font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">#</th>
+                            <th style="padding:14px 20px;text-align:left;color:var(--text-muted);font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Titre</th>
+                            <th style="padding:14px 20px;text-align:left;color:var(--text-muted);font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Artiste</th>
+                            <th style="padding:14px 20px;text-align:center;color:var(--text-muted);font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;"><i class="fas fa-play"></i></th>
+                            <th style="padding:14px 20px;text-align:right;color:var(--text-muted);font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;"><i class="fas fa-clock"></i></th>
+                        </tr>
+                    </thead>
+                    <tbody id="trackListBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        <div style="display:none;justify-content:center;gap:8px;margin-top:48px;" id="musicPagination"></div>
+    </div>
+</section>
+
+<!-- @include:site-footer -->
+    <script type="module" src="/src/music-page.ts"></script>
+</body>
+</html>

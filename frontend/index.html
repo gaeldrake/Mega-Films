@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gasape films - Films & Musique en Streaming</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+    <meta name="description" content="Gasape films - Films & Musique en Streaming">
+</head>
+<body data-csrf-token="" data-is-authenticated="false" data-is-premium="false" data-user-id="" data-stripe-key="">
+<!-- @include:site-nav -->
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"><div class="hero-overlay"></div></div>
+  <div class="hero-content">
+    <div class="hero-badge"><i class="fas fa-crown"></i> Plateforme #1 de streaming</div>
+    <h1>Films, Séries & Musique<br><span class="gradient-text">Sans Limites</span></h1>
+    <p>Des milliers de contenus en HD/4K. Gratuit ou Premium, profitez maintenant.</p>
+    <div class="hero-buttons">
+      <a href="/movies" class="btn btn-primary btn-lg"><i class="fas fa-play"></i> Commencer Gratuitement</a>
+      <a href="/pricing" class="btn btn-glass btn-lg"><i class="fas fa-crown"></i> Plans Premium</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><strong id="statsMovies">0+</strong><span>Films & Séries</span></div>
+      <div class="stat"><strong id="statsTracks">0+</strong><span>Titres</span></div>
+      <div class="stat"><strong id="statsArtists">0+</strong><span>Artistes</span></div>
+      <div class="stat"><strong>4K</strong><span>Ultra HD</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- TRENDING MOVIES -->
+<section class="trending">
+  <div class="container">
+    <div class="section-header-row">
+      <div>
+        <h2><i class="fas fa-fire" style="color:var(--danger);margin-right:8px;"></i> Tendances du Moment</h2>
+        <p style="color:var(--text-muted);">Les films les plus regardés cette semaine</p>
+      </div>
+      <a href="/movies" class="btn btn-outline btn-sm">Voir tout <i class="fas fa-arrow-right"></i></a>
+    </div>
+    <div class="content-slider" id="trendingMoviesGrid">
+      <p style="color:var(--text-muted);">Chargement...</p>
+    </div>
+  </div>
+</section>
+
+<!-- AI RECOMMENDATIONS (for logged in users) -->
+<section class="trending" style="padding-top:0;display:none;" id="recommendationsSection">
+  <!-- Chargé dynamiquement par JS -->
+  <div class="container">
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:32px;text-align:center;opacity:0.5;">
+      <i class="fas fa-magic" style="font-size:1.5rem;color:var(--primary);margin-bottom:8px;display:block;"></i>
+      <p style="font-size:0.85rem;color:var(--text-muted);">Chargement de vos recommandations personnalisées...</p>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURED MOVIES -->
+<section class="trending" style="padding-top:0;display:none;" id="featuredMoviesSection">
+  <div class="container">
+    <div class="section-header-row">
+      <div>
+        <h2><i class="fas fa-star" style="color:var(--warning);margin-right:8px;"></i> Sélection du Moment</h2>
+        <p style="color:var(--text-muted);">Notre sélection premium</p>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px;" id="featuredMoviesGrid"></div>
+  </div>
+</section>
+
+<!-- TRENDING MUSIC -->
+<section class="trending music-section" style="padding-top:0;">
+  <div class="container">
+    <div class="section-header-row">
+      <div>
+        <h2><i class="fas fa-headphones" style="color:var(--accent);margin-right:8px;"></i> Musique Populaire</h2>
+        <p style="color:var(--text-muted);">Les hits du moment</p>
+      </div>
+      <a href="/music" class="btn btn-outline btn-sm">Voir tout <i class="fas fa-arrow-right"></i></a>
+    </div>
+    <div class="music-grid" id="trendingTracksGrid">
+      <p style="color:var(--text-muted);">Chargement...</p>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta">
+  <div class="container">
+    <div class="cta-content">
+      <h2>Prêt à tout regarder ?</h2>
+      <p>Créez votre compte gratuit et accédez immédiatement à des milliers de contenus.</p>
+      <div class="cta-buttons">
+        <a href="/auth/login" class="btn btn-primary btn-lg" id="ctaAnon"><i class="fas fa-rocket"></i> Commencer Maintenant</a>
+        <a href="/pricing" class="btn btn-primary btn-lg" id="ctaFree" style="display:none;"><i class="fas fa-crown"></i> Passer Premium</a>
+        <a href="/movies" class="btn btn-primary btn-lg" id="ctaPremium" style="display:none;"><i class="fas fa-play"></i> Explorer le Catalogue</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- @include:site-footer -->
+    <script type="module" src="/src/home.ts"></script>
+</body>
+</html>

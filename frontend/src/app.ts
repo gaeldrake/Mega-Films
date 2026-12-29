@@ -74,7 +74,12 @@ function init(): void {
   initLoginPage();
   initPlayerPage();
   initProfilePage();
-  initMoviesFilters();
+  // Page /movies migrée en statique (data-movies-static) : ses filtres sont
+  // relancés en TypeScript sans rechargement par movies-page.ts plutôt que
+  // par la navigation historique ci-dessous (pages Jinja inchangées).
+  if (document.body?.dataset.moviesStatic !== "true") {
+    initMoviesFilters();
+  }
   initMusicPage();
   initPricingPage();
 

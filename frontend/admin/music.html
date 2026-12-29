@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion Musique - Administration</title>
+    <link rel="stylesheet" href="/admin-base.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+</head>
+<body data-csrf-token="" data-is-authenticated="false" data-is-premium="false" data-user-id="" data-stripe-key="">
+<!-- @include:admin-open -->
+
+<div id="adminLoading" style="text-align:center;padding:60px;color:var(--text-muted);">
+    <i class="fas fa-spinner fa-spin" style="font-size:2rem;"></i>
+    <p style="margin-top:12px;">Chargement...</p>
+</div>
+
+<div id="adminError" style="display:none;text-align:center;padding:60px;color:var(--text-muted);">
+    <i class="fas fa-exclamation-circle" style="font-size:2rem;"></i>
+    <p style="margin-top:12px;" id="adminErrorMessage">Impossible de charger les données.</p>
+    <button type="button" class="btn btn-outline btn-sm" style="margin-top:12px;" id="adminRetryBtn">Réessayer</button>
+</div>
+
+<div id="adminContent" style="display:none;">
+<div class="page-header">
+  <div class="page-title">
+    <h1>Gestion Musique</h1>
+    <p id="totalTracksLabel"></p>
+  </div>
+  <a href="/admin/music/add" class="btn btn-primary"><i class="fas fa-plus"></i> Ajouter une piste</a>
+</div>
+
+<div class="table-card">
+  <div class="table-header">
+    <h3><i class="fas fa-music" style="color:var(--accent);margin-right:8px;"></i>Toutes les pistes</h3>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="admin-table">
+      <thead>
+        <tr><th>Piste</th><th>Artiste</th><th>Durée</th><th>Accès</th><th>Écoutes</th><th>Tendance</th><th>Actions</th></tr>
+      </thead>
+      <tbody id="tracksBody"></tbody>
+    </table>
+  </div>
+
+  <div class="table-footer" id="tableFooter" style="display:none;">
+    <p id="pageInfo"></p>
+    <div class="pagination" id="paginationBar"></div>
+  </div>
+</div>
+</div>
+
+<!-- @include:admin-close -->
+    <script type="module" src="/src/admin-music-page.ts"></script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ajouter un film - Administration</title>
+    <link rel="stylesheet" href="/admin-base.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+</head>
+<body data-csrf-token="" data-is-authenticated="false" data-is-premium="false" data-user-id="" data-stripe-key="">
+<!-- @include:admin-open -->
+
+<div id="adminLoading" style="text-align:center;padding:60px;color:var(--text-muted);">
+    <i class="fas fa-spinner fa-spin" style="font-size:2rem;"></i>
+    <p style="margin-top:12px;">Chargement...</p>
+</div>
+
+<div id="adminError" style="display:none;text-align:center;padding:60px;color:var(--text-muted);">
+    <i class="fas fa-exclamation-circle" style="font-size:2rem;"></i>
+    <p style="margin-top:12px;" id="adminErrorMessage">Impossible de charger les données.</p>
+    <button type="button" class="btn btn-outline btn-sm" style="margin-top:12px;" id="adminRetryBtn">Réessayer</button>
+</div>
+
+<div id="adminContent" style="display:none;">
+<div class="page-header">
+  <div class="page-title"><h1>Ajouter un film / série</h1><p>Remplissez les informations du contenu</p></div>
+  <a href="/admin/movies" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Retour</a>
+</div>
+
+<p id="formError" style="display:none;color:var(--danger);margin-bottom:16px;"></p>
+
+<form method="POST" action="/api/movies" enctype="multipart/form-data" id="addMovieForm">
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;align-items:start;">
+
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <div class="form-panel">
+        <div class="form-panel-header"><i class="fas fa-film"></i><h3>Informations principales</h3></div>
+        <div class="form-panel-body">
+          <div class="form-grid">
+            <div style="grid-column:1/-1;">
+              <label class="form-label">Titre <span class="required">*</span></label>
+              <input type="text" name="title" class="admin-input" placeholder="Ex: Dune: Partie Deux" required autofocus id="fTitle">
+            </div>
+            <div>
+              <label class="form-label">Type</label>
+              <select name="content_type" class="admin-select" id="fContentType">
+                <option value="movie">Film</option>
+                <option value="series">Série</option>
+                <option value="documentary">Documentaire</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Accès</label>
+              <select name="access_type" class="admin-select" id="fAccessType">
+                <option value="free">Gratuit</option>
+                <option value="premium">Premium</option>
+              </select>
+            </div>
+            <div style="grid-column:1/-1;">
+              <label class="form-label">Description</label>
+              <textarea name="description" class="admin-textarea" placeholder="Synopsis..." id="fDescription"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-panel">
+        <div class="form-panel-header"><i class="fas fa-info"></i><h3>Détails</h3></div>
+        <div class="form-panel-body">
+          <div class="form-grid cols-3">
+            <div>
+              <label class="form-label">Année</label>
+              <input type="number" name="year" class="admin-input" value="2024" min="1900" max="2030" id="fYear">
+            </div>
+            <div>
+              <label class="form-label">Durée (min)</label>
+              <input type="number" name="duration" class="admin-input" placeholder="120" min="1" id="fDuration">
+            </div>
+            <div>
+              <label class="form-label">Qualité</label>
+              <select name="quality" class="admin-select" id="fQuality">
+                <option value="SD">SD</option>
+                <option value="HD" selected>HD</option>
+                <option value="FHD">FHD</option>
+                <option value="4K">4K</option>
+              </select>
+            </div>
+            <div style="grid-column:1/-1;">
+              <label class="form-label">Réalisateur</label>
+              <input type="text" name="director" class="admin-input" placeholder="Nom du réalisateur" id="fDirector">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-panel">
+        <div class="form-panel-header"><i class="fas fa-tag"></i><h3>Genres</h3></div>
+        <div class="form-panel-body">
+          <div style="display:flex;flex-wrap:wrap;gap:10px;" id="genresContainer">
+            <p style="color:var(--text-muted);font-size:0.85rem;">Chargement...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <div class="form-panel">
+        <div class="form-panel-header"><i class="fas fa-image"></i><h3>Affiche</h3></div>
+        <div class="form-panel-body">
+          <div id="posterPreview" style="width:100%;aspect-ratio:2/3;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:14px;display:flex;align-items:center;justify-content:center;">
+            <i class="fas fa-image" style="font-size:2rem;opacity:0.3;color:var(--text-muted);"></i>
+          </div>
+          <label class="form-label">Fichier affiche</label>
+          <input type="file" name="poster" accept="image/*" class="admin-input" style="padding:8px;" id="fPoster">
+        </div>
+      </div>
+
+      <div class="form-panel">
+        <div class="form-panel-header"><i class="fas fa-toggle-on"></i><h3>Visibilité</h3></div>
+        <div class="form-panel-body">
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;">
+              <span style="font-size:0.88rem;font-weight:600;">Publié</span>
+              <input type="checkbox" name="is_published" value="on" checked style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer;" id="fIsPublished">
+            </label>
+            <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;">
+              <span style="font-size:0.88rem;font-weight:600;">Mis en avant</span>
+              <input type="checkbox" name="is_featured" value="on" style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer;" id="fIsFeatured">
+            </label>
+            <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;">
+              <span style="font-size:0.88rem;font-weight:600;">Tendance</span>
+              <input type="checkbox" name="is_trending" value="on" style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer;" id="fIsTrending">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-full" style="justify-content:center;padding:14px;" id="submitBtn">
+        <i class="fas fa-plus-circle"></i> Ajouter le film
+      </button>
+      <a href="/admin/movies" class="btn btn-outline w-full" style="justify-content:center;">Annuler</a>
+    </div>
+
+  </div>
+</form>
+
+<style>@media (max-width:900px) { form > div { grid-template-columns: 1fr !important; } }</style>
+</div>
+
+<!-- @include:admin-close -->
+    <script type="module" src="/src/admin-add-movie-page.ts"></script>
+</body>
+</html>

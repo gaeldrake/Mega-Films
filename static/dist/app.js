@@ -1305,7 +1305,9 @@
     initLoginPage();
     initPlayerPage();
     initProfilePage();
-    initMoviesFilters();
+    if (document.body?.dataset.moviesStatic !== "true") {
+      initMoviesFilters();
+    }
     initMusicPage();
     initPricingPage();
     if (getAppConfig().isAuthenticated) {

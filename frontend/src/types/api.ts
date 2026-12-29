@@ -329,6 +329,38 @@ export interface MeResponse {
   user: UserPrivate;
 }
 
+/** Pagination de `GET /api/movies/` (app/routes/api_movies.py). */
+export interface MoviesPagination {
+  total: number;
+  pages: number;
+  current_page: number;
+  per_page: number;
+  has_next: boolean;
+  has_prev: boolean;
+}
+
+/** `GET /api/movies/` → `{status, data, pagination}`. */
+export interface MoviesListResponse {
+  status: string;
+  data: Movie[];
+  pagination: MoviesPagination;
+}
+
+/** `GET /api/movies/genres` → `{status, data}`. */
+export interface GenresResponse {
+  status: string;
+  data: Genre[];
+}
+
+/** `GET /api/csrf` → jeton CSRF + configuration publique (api_public.py). */
+export interface CsrfConfigResponse {
+  status: string;
+  csrf_token: string;
+  app_name: string;
+  current_year: number;
+  stripe_key: string;
+}
+
 /** `POST /auth/api/refresh` → `{status, access_token}`. */
 export interface RefreshResponse {
   status: string;
@@ -440,4 +472,194 @@ export interface UsersCountResponse {
 export interface ChangePlanResponse {
   status: string;
   plan: string;
+}
+
+/** `GET /api/movies/trending` → `{status, data}`. */
+export interface TrendingMoviesResponse {
+  status: string;
+  data: Movie[];
+}
+
+/** `GET /api/movies/featured` → `{status, data}`. */
+export type FeaturedMoviesResponse = TrendingMoviesResponse;
+
+/** `GET /api/music/tracks/trending` → `{status, data}`. */
+export interface TrendingTracksResponse {
+  status: string;
+  data: Track[];
+}
+
+/** `GET /api/home/stats` → `{status, data:{movies, tracks, artists}}`. */
+export interface HomeStatsResponse {
+  status: string;
+  data: {
+    movies: number;
+    tracks: number;
+    artists: number;
+  };
+}
+
+/** Pagination de `GET /api/music/tracks` (api_music.py). */
+export interface MusicPagination {
+  total: number;
+  pages: number;
+  current_page: number;
+  has_next: boolean;
+  has_prev: boolean;
+}
+
+/** `GET /api/music/tracks` → `{status, data, pagination}`. */
+export interface MusicTracksResponse {
+  status: string;
+  data: Track[];
+  pagination: MusicPagination;
+}
+
+/** `GET /api/music/artists` → `{status, data}`. */
+export interface ArtistsResponse {
+  status: string;
+  data: Artist[];
+}
+
+/** Entrée de `GET /api/users/watchlist` — `{type, item, added_at}`. */
+export interface WatchlistListItem {
+  type: string;
+  item: Movie | Track;
+  added_at: string | null;
+}
+
+/** `GET /api/users/watchlist` → `{status, data}`. */
+export interface WatchlistListResponse {
+  status: string;
+  data: WatchlistListItem[];
+}
+
+/** Entrée de `GET /api/users/history` — `{progress, watched_at, type?, item?}`. */
+export interface HistoryListItem {
+  progress: number;
+  watched_at: string | null;
+  type?: string;
+  item?: Movie | Track;
+}
+
+/** `GET /api/users/history` → `{status, data, pagination}`. */
+export interface HistoryListResponse {
+  status: string;
+  data: HistoryListItem[];
+  pagination: {
+    total: number;
+    current_page: number;
+  };
+}
+
+/** `GET /api/users/payments` → `{status, data}`. */
+export interface PaymentsListResponse {
+  status: string;
+  data: Payment[];
+}
+
+/** Utilisateur côté admin (`_admin_user_dict` de api_admin.py). */
+export interface AdminUser {
+  id: number;
+  username: string;
+  email: string;
+  avatar: string;
+  plan: string;
+  is_premium: boolean;
+  is_admin: boolean;
+  is_active: boolean;
+  is_verified: boolean;
+  created_at: string | null;
+  subscription_ends_at: string | null;
+}
+
+/** Pagination des listes admin (`_pagination_dict`). */
+export interface AdminPagination {
+  total: number;
+  pages: number;
+  page: number;
+  current_page: number;
+  per_page: number;
+  has_next: boolean;
+  has_prev: boolean;
+  next_num: number | null;
+  prev_num: number | null;
+}
+
+/** Compteurs du tableau de bord admin. */
+export interface AdminDashboardStats {
+  total_users: number;
+  premium_users: number;
+  total_movies: number;
+  total_tracks: number;
+  total_artists: number;
+  total_reviews: number;
+  monthly_revenue: number;
+}
+
+/** `GET /api/admin/dashboard` → `{status, data}`. */
+export interface AdminDashboardResponse {
+  status: string;
+  data: {
+    stats: AdminDashboardStats;
+    recent_users: AdminUser[];
+    popular_movies: Movie[];
+    popular_tracks: Track[];
+  };
+}
+
+/** `GET /api/admin/movies` → `{status, data, pagination}` (lignes = `Movie.to_dict()` + `is_published`). */
+export interface AdminMoviesResponse {
+  status: string;
+  data: MovieDetail[];
+  pagination: AdminPagination;
+}
+
+/** `GET /api/admin/tracks` → `{status, data, pagination}`. */
+export interface AdminTracksResponse {
+  status: string;
+  data: Track[];
+  pagination: AdminPagination;
+}
+
+/** `GET /api/admin/users` → `{status, data, pagination}`. */
+export interface AdminUsersResponse {
+  status: string;
+  data: AdminUser[];
+  pagination: AdminPagination;
+}
+
+/** Compteurs de `GET /api/admin/stats`. */
+export interface AdminStatsCounters {
+  users: number;
+  premium_users: number;
+  basic_users: number;
+  family_users: number;
+  total_views: number;
+  total_plays: number;
+  new_users: number;
+  revenue: number;
+  movies: number;
+  tracks: number;
+}
+
+/** `GET /api/admin/stats` → `{status, data}`. */
+export interface AdminStatsResponse {
+  status: string;
+  data: {
+    stats: AdminStatsCounters;
+    top_movies: Movie[];
+    top_tracks: Track[];
+  };
+}
+
+/** `GET /api/admin/settings` → compteurs de l'onglet base de données. */
+export interface AdminSettingsResponse {
+  status: string;
+  data: {
+    users: number;
+    movies: number;
+    tracks: number;
+    reviews: number;
+  };
 }
