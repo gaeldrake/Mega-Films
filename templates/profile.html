@@ -15,7 +15,7 @@
                     <label for="avatarUpload" style="position:absolute;bottom:0;right:0;width:32px;height:32px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid var(--bg-card);">
                         <i class="fas fa-camera" style="font-size:0.7rem;color:white;"></i>
                     </label>
-                    <input type="file" id="avatarUpload" accept="image/*" style="display:none;" onchange="uploadAvatar(this)">
+                    <input type="file" id="avatarUpload" accept="image/*" style="display:none;">
                 </div>
                 <div style="flex:1;">
                     <h2>{{ current_user.username }}</h2>
@@ -37,10 +37,10 @@
 
         <!-- Tabs -->
         <div class="tabs" style="margin-bottom:32px;">
-            <button class="tab active" onclick="showProfileTab('watchlist')"><i class="fas fa-bookmark"></i> Ma Liste ({{ watchlist|length }})</button>
-            <button class="tab" onclick="showProfileTab('history')"><i class="fas fa-history"></i> Historique ({{ history|length }})</button>
-            <button class="tab" onclick="showProfileTab('payments')"><i class="fas fa-credit-card"></i> Paiements ({{ payments|length }})</button>
-            <button class="tab" onclick="showProfileTab('settings')"><i class="fas fa-cog"></i> Paramètres</button>
+            <button class="tab active" data-profile-tab="watchlist"><i class="fas fa-bookmark"></i> Ma Liste ({{ watchlist|length }})</button>
+            <button class="tab" data-profile-tab="history"><i class="fas fa-history"></i> Historique ({{ history|length }})</button>
+            <button class="tab" data-profile-tab="payments"><i class="fas fa-credit-card"></i> Paiements ({{ payments|length }})</button>
+            <button class="tab" data-profile-tab="settings"><i class="fas fa-cog"></i> Paramètres</button>
         </div>
 
         <!-- Watchlist -->
@@ -50,7 +50,7 @@
             <div class="catalog-grid">
                 {% for item in watchlist %}
                     {% if item.movie %}
-                    <div class="movie-card" onclick="window.location='/movie/{{ item.movie.slug }}'">
+                    <div class="movie-card" data-movie-slug="{{ item.movie.slug }}">
                         <div class="movie-poster">
                             <img src="{{ item.movie.poster or 'https://picsum.photos/seed/' ~ item.movie.id ~ '/400/600' }}" alt="{{ item.movie.title }}" loading="lazy">
                             <div class="overlay"><div class="play-overlay-btn"><i class="fas fa-play"></i></div></div>
@@ -177,7 +177,7 @@
             <div style="background:var(--bg-card);border:1px solid rgba(255,107,107,0.3);border-radius:var(--radius-lg);padding:32px;">
                 <h4 style="color:var(--danger);margin-bottom:12px;"><i class="fas fa-exclamation-triangle"></i> Zone de danger</h4>
                 <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:16px;">La suppression de votre compte est irréversible.</p>
-                <button class="btn btn-danger btn-sm" onclick="confirmDeleteAccount()">
+                <button class="btn btn-danger btn-sm" id="deleteAccountBtn">
                     <i class="fas fa-trash"></i> Supprimer mon compte
                 </button>
             </div>
@@ -186,70 +186,4 @@
 </section>
 {% endblock %}
 
-{% block scripts %}
-<script>
-function showProfileTab(tabName) {
-    document.querySelectorAll('.profile-tab').forEach(t => t.style.display = 'none');
-    document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
-    document.getElementById('tab-' + tabName).style.display = 'block';
-    event.target.closest('.tab').classList.add('active');
-}
-
-document.getElementById('profileForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    try {
-        const data = await API.put('/api/users/profile', {
-            username: document.getElementById('editUsername').value,
-            email: document.getElementById('editEmail').value,
-            bio: document.getElementById('editBio').value,
-        });
-        showToast('✅ ' + data.message, 'success');
-    } catch (error) {
-        showToast(error.message, 'error');
-    }
-});
-
-document.getElementById('passwordForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    try {
-        const data = await API.post('/api/users/change-password', {
-            current_password: document.getElementById('currentPassword').value,
-            new_password: document.getElementById('newPassword').value,
-        });
-        showToast('✅ ' + data.message, 'success');
-        document.getElementById('passwordForm').reset();
-    } catch (error) {
-        showToast(error.message, 'error');
-    }
-});
-
-async function uploadAvatar(input) {
-    if (!input.files[0]) return;
-    const formData = new FormData();
-    formData.append('avatar', input.files[0]);
-    try {
-        const response = await fetch('/api/users/profile', {
-            method: 'PUT',
-            headers: { 'X-CSRFToken': APP_CONFIG.csrfToken },
-            body: formData,
-            credentials: 'same-origin'
-        });
-        const data = await response.json();
-        if (response.ok) {
-            showToast('Avatar mis à jour !', 'success');
-            setTimeout(() => location.reload(), 1000);
-        } else {
-            throw new Error(data.message);
-        }
-    } catch (error) {
-        showToast(error.message, 'error');
-    }
-}
-
-function confirmDeleteAccount() {
-    if (confirm('⚠️ Cette action est irréversible. Supprimer votre compte ?')) {
-        showToast('Fonctionnalité bientôt disponible', 'info');
-    }
-}
-</script>
-{% endblock %}
+{% block scripts %}{% endblock %}

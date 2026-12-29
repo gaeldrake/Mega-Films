@@ -1,11 +1,11 @@
 """API REST pour les films et séries."""
 
 from flask import Blueprint, request, jsonify
-from flask_jwt_extended import jwt_required, get_jwt_identity
 from ..models import Movie, Genre, Review, Watchlist, WatchHistory, Episode
-from ..extensions import db, limiter
-from ..middleware.decorators import session_or_jwt_required, premium_required, admin_required
-from ..utils.helpers import paginate_query, save_file
+from ..extensions import db
+from ..middleware.decorators import session_or_jwt_required, admin_required, get_auth_user_id
+from ..utils.helpers import paginate_query, save_file, sanitize_text, get_object_or_404
+from ..utils.dates import utcnow
 
 movies_api = Blueprint('movies_api', __name__)
 
@@ -102,7 +102,7 @@ def get_featured():
 @movies_api.route('/<int:movie_id>', methods=['GET'])
 def get_movie(movie_id):
     """Récupère les détails d'un film."""
-    movie = Movie.query.get_or_404(movie_id)
+    movie = get_object_or_404(Movie, movie_id)
 
     # Incrémenter les vues
     movie.views_count += 1
@@ -124,7 +124,7 @@ def get_movie(movie_id):
 @movies_api.route('/<int:movie_id>/reviews', methods=['GET'])
 def get_movie_reviews(movie_id):
     """Récupère les avis d'un film."""
-    movie = Movie.query.get_or_404(movie_id)
+    movie = get_object_or_404(Movie, movie_id)
     page = request.args.get('page', 1, type=int)
 
     reviews = movie.reviews.filter_by(is_approved=True).order_by(
@@ -147,12 +147,12 @@ def get_movie_reviews(movie_id):
 @session_or_jwt_required
 def add_review(movie_id):
     """Ajoute un avis sur un film."""
-    user_id = get_jwt_identity()
-    movie = Movie.query.get_or_404(movie_id)
-    data = request.get_json()
+    user_id = get_auth_user_id()
+    movie = get_object_or_404(Movie, movie_id)
+    data = request.get_json(silent=True) or {}
 
     rating = data.get('rating')
-    comment = data.get('comment', '').strip()
+    comment = sanitize_text(data.get('comment', ''), max_length=2000)
 
     if not rating or not (1 <= float(rating) <= 10):
         return jsonify({'status': 'error', 'message': 'Note entre 1 et 10 requise'}), 400
@@ -188,8 +188,8 @@ def add_review(movie_id):
 @session_or_jwt_required
 def toggle_watchlist(movie_id):
     """Ajoute ou retire un film de la watchlist."""
-    user_id = get_jwt_identity()
-    Movie.query.get_or_404(movie_id)
+    user_id = get_auth_user_id()
+    get_object_or_404(Movie, movie_id)
 
     existing = Watchlist.query.filter_by(user_id=user_id, movie_id=movie_id).first()
 
@@ -209,8 +209,8 @@ def toggle_watchlist(movie_id):
 @session_or_jwt_required
 def update_progress(movie_id):
     """Met à jour la progression de visionnage."""
-    user_id = get_jwt_identity()
-    data = request.get_json()
+    user_id = get_auth_user_id()
+    data = request.get_json(silent=True) or {}
     progress = data.get('progress', 0)
 
     history = WatchHistory.query.filter_by(
@@ -219,7 +219,7 @@ def update_progress(movie_id):
 
     if history:
         history.progress = progress
-        history.watched_at = db.func.now()
+        history.watched_at = utcnow()
     else:
         history = WatchHistory(
             user_id=user_id,
@@ -276,7 +276,7 @@ def create_movie():
     # Genres
     genre_ids = request.form.getlist('genres')
     for gid in genre_ids:
-        genre = Genre.query.get(int(gid))
+        genre = db.session.get(Genre, int(gid))
         if genre:
             movie.genres.append(genre)
 
@@ -294,7 +294,7 @@ def create_movie():
 @admin_required
 def update_movie(movie_id):
     """Met à jour un film (Admin)."""
-    movie = Movie.query.get_or_404(movie_id)
+    movie = get_object_or_404(Movie, movie_id)
     data = request.form.to_dict() if request.form else request.get_json()
 
     updatable = [
@@ -328,7 +328,7 @@ def update_movie(movie_id):
 @admin_required
 def delete_movie(movie_id):
     """Supprime un film (Admin)."""
-    movie = Movie.query.get_or_404(movie_id)
+    movie = get_object_or_404(Movie, movie_id)
     db.session.delete(movie)
     db.session.commit()
 

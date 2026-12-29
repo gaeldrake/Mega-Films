@@ -8,17 +8,17 @@
     <h1>Paramètres</h1>
     <p>Configuration générale de la plateforme Gasape films</p>
   </div>
-  <button class="btn btn-primary" onclick="adminToast('Enregistrement en cours...', 'info')">
+  <button class="btn btn-primary" data-toast="Enregistrement en cours..." data-toast-type="info">
     <i class="fas fa-save"></i> Enregistrer tout
   </button>
 </div>
 
 <div class="tabs" style="margin-bottom:24px;">
-  <button class="tab active" onclick="switchSettingsTab('general', this)"><i class="fas fa-cog"></i> Général</button>
-  <button class="tab" onclick="switchSettingsTab('plans', this)"><i class="fas fa-crown"></i> Plans & Prix</button>
-  <button class="tab" onclick="switchSettingsTab('email', this)"><i class="fas fa-envelope"></i> Email</button>
-  <button class="tab" onclick="switchSettingsTab('security', this)"><i class="fas fa-shield-alt"></i> Sécurité</button>
-  <button class="tab" onclick="switchSettingsTab('database', this)"><i class="fas fa-database"></i> Base de données</button>
+  <button class="tab active" data-settings-tab="general"><i class="fas fa-cog"></i> Général</button>
+  <button class="tab" data-settings-tab="plans"><i class="fas fa-crown"></i> Plans & Prix</button>
+  <button class="tab" data-settings-tab="email"><i class="fas fa-envelope"></i> Email</button>
+  <button class="tab" data-settings-tab="security"><i class="fas fa-shield-alt"></i> Sécurité</button>
+  <button class="tab" data-settings-tab="database"><i class="fas fa-database"></i> Base de données</button>
 </div>
 
 <!-- GÉNÉRAL -->
@@ -179,7 +179,7 @@
         </div>
       </div>
       <div style="margin-top:14px;">
-        <button class="btn btn-outline btn-sm" onclick="adminToast('Email de test envoyé !', 'success')">
+        <button class="btn btn-outline btn-sm" data-toast="Email de test envoyé !" data-toast-type="success">
           <i class="fas fa-paper-plane"></i> Tester l'envoi
         </button>
       </div>
@@ -256,13 +256,13 @@
       </div>
 
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <button class="btn btn-outline btn-sm" onclick="adminToast('Cache vidé !', 'success')">
+        <button class="btn btn-outline btn-sm" data-toast="Cache vidé !" data-toast-type="success">
           <i class="fas fa-broom"></i> Vider le cache
         </button>
-        <button class="btn btn-outline btn-sm" onclick="adminToast('Base de données optimisée !', 'success')">
+        <button class="btn btn-outline btn-sm" data-toast="Base de données optimisée !" data-toast-type="success">
           <i class="fas fa-bolt"></i> Optimiser la DB
         </button>
-        <button class="btn btn-danger btn-sm" onclick="confirmDelete('Supprimer les données orphelines ?', () => adminToast('Nettoyage effectué', 'success'))">
+        <button class="btn btn-danger btn-sm" data-confirm-action="Supprimer les données orphelines ?" data-success-message="Nettoyage effectué" data-success-type="success">
           <i class="fas fa-trash-alt"></i> Nettoyer orphelins
         </button>
       </div>
@@ -272,13 +272,4 @@
 
 {% endblock %}
 
-{% block scripts %}
-<script>
-function switchSettingsTab(name, btn) {
-  document.querySelectorAll('[id^="settings-"]').forEach(t => t.style.display = 'none');
-  document.getElementById('settings-' + name).style.display = 'block';
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  btn.classList.add('active');
-}
-</script>
-{% endblock %}
+{% block scripts %}{% endblock %}

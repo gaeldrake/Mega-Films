@@ -1,0 +1,42 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Base de données locale (jamais versionnée : utiliser les migrations)
+instance/
+*.db
+*.sqlite3
+
+# Logs et uploads utilisateur
+logs/
+*.log
+static/uploads/*
+!static/uploads/.gitkeep
+
+# Node (outillage TypeScript : typescript + esbuild)
+node_modules/
+
+# Bundles frontend générés (npm run build) : versionnés pour que Flask
+# puisse les servir tels quels, sans étape Node au déploiement
+!static/dist/
+!static/dist/*.js
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

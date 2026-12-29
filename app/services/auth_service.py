@@ -1,8 +1,8 @@
 """Service d'authentification."""
 
-from datetime import datetime, timedelta
-from flask import current_app
+from datetime import timedelta
 from flask_jwt_extended import create_access_token, create_refresh_token
+from ..utils.dates import utcnow
 from ..models import User, TokenBlacklist
 from ..extensions import db
 from ..utils.helpers import generate_token, validate_email, validate_password
@@ -56,31 +56,33 @@ class AuthService:
             return None, None, "Votre compte a été désactivé."
 
         # Mise à jour du dernier login
-        user.last_login = datetime.utcnow()
+        user.last_login = utcnow()
         db.session.commit()
 
         # Génération des tokens
         access_token = create_access_token(
-            identity=user.id,
+            identity=str(user.id),
             additional_claims={
                 'username': user.username,
                 'plan': user.plan,
                 'is_admin': user.is_admin,
             }
         )
-        refresh_token = create_refresh_token(identity=user.id)
+        refresh_token = create_refresh_token(identity=str(user.id))
 
         return access_token, refresh_token, "Connexion réussie."
 
     @staticmethod
     def logout(jti, user_id, token_type='access'):
         """Révoque un token JWT."""
-        from flask_jwt_extended import get_jwt
+        # Eviter les doublons de blacklist (double logout, etc.)
+        if TokenBlacklist.query.filter_by(jti=jti).first():
+            return True
         token = TokenBlacklist(
             jti=jti,
             token_type=token_type,
-            user_id=user_id,
-            expires_at=datetime.utcnow() + timedelta(days=30)
+            user_id=int(user_id),
+            expires_at=utcnow() + timedelta(days=30)
         )
         db.session.add(token)
         db.session.commit()
@@ -94,7 +96,7 @@ class AuthService:
             return False, "Aucun compte associé à cet email."
 
         user.reset_token = generate_token()
-        user.reset_token_expires = datetime.utcnow() + timedelta(hours=1)
+        user.reset_token_expires = utcnow() + timedelta(hours=1)
         db.session.commit()
 
         return True, user.reset_token
@@ -107,7 +109,7 @@ class AuthService:
         if not user:
             return False, "Token invalide."
 
-        if user.reset_token_expires < datetime.utcnow():
+        if not user.reset_token_expires or user.reset_token_expires < utcnow():
             return False, "Le token a expiré."
 
         valid, msg = validate_password(new_password)

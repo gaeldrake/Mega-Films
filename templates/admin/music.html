@@ -54,7 +54,7 @@
           <td>
             <div class="table-actions">
               <form method="POST" action="/admin/music/{{ track.id }}/delete" style="display:inline;"
-                    onsubmit="return confirm('Supprimer « {{ track.title }} » ?')">
+                    data-confirm="Supprimer « {{ track.title }} » ?">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="action-btn danger" title="Supprimer"><i class="fas fa-trash"></i></button>
               </form>

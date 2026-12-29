@@ -4,11 +4,12 @@ import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from datetime import date, datetime, timedelta
+from datetime import timedelta
+from app.utils.dates import utcnow
 from app import create_app
 from app.extensions import db
 from app.models import (
-    User, Genre, Actor, Movie, Artist, Album, Track,
+    User, Genre, Actor, Movie, Artist, Track,
     MusicGenre
 )
 
@@ -47,7 +48,7 @@ def seed_all():
             u = User(username=username, email=email, plan=plan, is_verified=True)
             u.set_password('Test1234!')
             if plan != 'free':
-                u.subscription_ends_at = datetime.utcnow() + timedelta(days=30)
+                u.subscription_ends_at = utcnow() + timedelta(days=30)
             db.session.add(u)
 
         # ===== GENRES FILMS =====
@@ -278,7 +279,7 @@ def seed_all():
         print(f"   📊 {Movie.query.count()} films")
         print(f"   🎵 {Track.query.count()} pistes")
         print(f"   👤 {User.query.count()} utilisateurs")
-        print(f"   🔐 Admin: admin@gmail.com / Admin123@")
+        print("   🔐 Admin: admin@gmail.com / Admin123@ (seed dev uniquement)")
 
 
 if __name__ == '__main__':

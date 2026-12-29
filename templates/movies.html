@@ -30,7 +30,7 @@
         <div style="display:flex;gap:16px;margin-bottom:32px;flex-wrap:wrap;align-items:center;">
             <div style="display:flex;align-items:center;gap:8px;">
                 <label style="color:var(--text-muted);font-size:0.85rem;">Type :</label>
-                <select id="typeFilter" onchange="applyTypeFilter(this.value)" style="background:var(--bg-card);border:1px solid var(--border);color:var(--text-primary);padding:8px 16px;border-radius:50px;font-size:0.85rem;outline:none;">
+                <select id="typeFilter" style="background:var(--bg-card);border:1px solid var(--border);color:var(--text-primary);padding:8px 16px;border-radius:50px;font-size:0.85rem;outline:none;">
                     <option value="" {% if not current_type %}selected{% endif %}>Tous</option>
                     <option value="movie" {% if current_type == 'movie' %}selected{% endif %}>Films</option>
                     <option value="series" {% if current_type == 'series' %}selected{% endif %}>Séries</option>
@@ -39,7 +39,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
                 <label style="color:var(--text-muted);font-size:0.85rem;">Trier par :</label>
-                <select id="sortFilter" onchange="applySortFilter(this.value)" style="background:var(--bg-card);border:1px solid var(--border);color:var(--text-primary);padding:8px 16px;border-radius:50px;font-size:0.85rem;outline:none;">
+                <select id="sortFilter" style="background:var(--bg-card);border:1px solid var(--border);color:var(--text-primary);padding:8px 16px;border-radius:50px;font-size:0.85rem;outline:none;">
                     <option value="newest" {% if current_sort == 'newest' %}selected{% endif %}>Plus récents</option>
                     <option value="rating" {% if current_sort == 'rating' %}selected{% endif %}>Mieux notés</option>
                     <option value="views" {% if current_sort == 'views' %}selected{% endif %}>Plus vus</option>
@@ -65,7 +65,7 @@
         <!-- Movie Grid -->
         <div class="catalog-grid">
             {% for movie in movies %}
-            <div class="movie-card" onclick="window.location='/movie/{{ movie.slug }}'">
+            <div class="movie-card" data-movie-slug="{{ movie.slug }}">
                 <div class="movie-poster">
                     <img src="{{ movie.poster or 'https://picsum.photos/seed/' ~ movie.id ~ '/400/600' }}" alt="{{ movie.title }}" loading="lazy">
                     <div class="overlay">
@@ -136,20 +136,4 @@
 </section>
 {% endblock %}
 
-{% block scripts %}
-<script>
-function applyTypeFilter(type) {
-    const params = new URLSearchParams(window.location.search);
-    if (type) params.set('type', type); else params.delete('type');
-    params.delete('page');
-    window.location.search = params.toString();
-}
-
-function applySortFilter(sort) {
-    const params = new URLSearchParams(window.location.search);
-    params.set('sort', sort);
-    params.delete('page');
-    window.location.search = params.toString();
-}
-</script>
-{% endblock %}
+{% block scripts %}{% endblock %}

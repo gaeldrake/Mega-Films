@@ -18,7 +18,7 @@
             </h3>
             <div class="content-slider" style="gap:16px;">
                 {% for artist in top_artists %}
-                <div style="min-width:140px;text-align:center;cursor:pointer;" onclick="window.location='/music?artist={{ artist.id }}'">
+                <div style="min-width:140px;text-align:center;cursor:pointer;" data-artist-id="{{ artist.id }}">
                     <div style="width:100px;height:100px;border-radius:50%;overflow:hidden;margin:0 auto 12px;border:3px solid var(--border);transition:var(--transition);">
                         <img src="{{ artist.photo or 'https://picsum.photos/seed/artist' ~ artist.id ~ '/200/200' }}" style="width:100%;height:100%;object-fit:cover;">
                     </div>
@@ -117,7 +117,7 @@
                     </thead>
                     <tbody>
                         {% for track in tracks %}
-                        <tr class="track-row" data-track-id="{{ track.id }}" data-title="{{ track.title }}" data-artist="{{ track.artist.name if track.artist else '' }}" data-cover="{{ track.cover or '' }}" style="border-bottom:1px solid rgba(255,255,255,0.03);cursor:pointer;transition:var(--transition);" onmouseover="this.style.background='rgba(108,92,231,0.05)'" onmouseout="this.style.background='transparent'">
+                        <tr class="track-row" data-track-id="{{ track.id }}" data-title="{{ track.title }}" data-artist="{{ track.artist.name if track.artist else '' }}" data-cover="{{ track.cover or '' }}" style="border-bottom:1px solid rgba(255,255,255,0.03);cursor:pointer;transition:var(--transition);" >
                             <td style="padding:12px 20px;color:var(--text-muted);font-size:0.9rem;">{{ loop.index }}</td>
                             <td style="padding:12px 20px;">
                                 <div style="display:flex;align-items:center;gap:12px;">
@@ -172,18 +172,4 @@
 </section>
 {% endblock %}
 
-{% block scripts %}
-<script>
-document.querySelectorAll('.track-row').forEach(row => {
-    row.addEventListener('click', () => {
-        const track = {
-            id: row.dataset.trackId,
-            title: row.dataset.title,
-            artist: row.dataset.artist,
-            cover: row.dataset.cover,
-        };
-        playTrack(track);
-    });
-});
-</script>
-{% endblock %}
+{% block scripts %}{% endblock %}

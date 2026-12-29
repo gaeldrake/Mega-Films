@@ -2,8 +2,9 @@
 
 from flask import Blueprint, request, jsonify, Response, stream_with_context
 from flask_login import current_user, login_required
-from datetime import datetime
-from ..extensions import db
+import re
+from ..utils.dates import now_utc
+from ..utils.helpers import sanitize_text
 import json
 import queue
 import threading
@@ -52,6 +53,7 @@ def add_to_history(room_id, message):
 @chat_api.route('/stream/<room_id>')
 def chat_stream(room_id):
     """SSE endpoint pour le chat en temps réel."""
+    room_id = room_id[:64]
     user_queue = queue.Queue(maxsize=100)
 
     with _chat_lock:
@@ -100,7 +102,7 @@ def send_message(room_id):
     """Envoie un message dans une room."""
     user = current_user
 
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     text = data.get('message', '').strip()
 
     if not text:
@@ -112,9 +114,10 @@ def send_message(room_id):
     # Filtrage basique
     text = _filter_message(text)
 
+    _now = now_utc()
     message = {
         'type': 'message',
-        'id': int(datetime.utcnow().timestamp() * 1000),
+        'id': int(_now.timestamp() * 1000),
         'user': {
             'id': user.id,
             'username': user.username,
@@ -123,8 +126,8 @@ def send_message(room_id):
             'is_premium': user.is_premium,
         },
         'text': text,
-        'timestamp': datetime.utcnow().isoformat(),
-        'time_str': datetime.utcnow().strftime('%H:%M'),
+        'timestamp': _now.isoformat(),
+        'time_str': _now.strftime('%H:%M'),
     }
 
     add_to_history(room_id, message)
@@ -154,8 +157,9 @@ def get_viewers(room_id):
 
 
 def _filter_message(text):
-    """Filtrage basique des messages inappropriés."""
-    import re
-    # Bloquer les URLs suspectes
+    """Nettoie un message : supprime tout HTML (XSS) et les URLs."""
+    # bleach retire les balises ; les URLs sont ensuite neutralisées.
+    text = sanitize_text(text, max_length=300)
     text = re.sub(r'https?://\S+', '[lien supprimé]', text)
+    text = re.sub(r'www\.\S+', '[lien supprimé]', text)
     return text

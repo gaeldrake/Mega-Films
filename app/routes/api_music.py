@@ -1,11 +1,10 @@
 """API REST pour la musique."""
 
 from flask import Blueprint, request, jsonify
-from flask_jwt_extended import jwt_required, get_jwt_identity
-from ..models import Track, Artist, Album, MusicGenre, Watchlist
+from ..models import Track, Artist, Album, MusicGenre
 from ..extensions import db
-from ..middleware.decorators import session_or_jwt_required, premium_required, admin_required
-from ..utils.helpers import paginate_query, save_file
+from ..middleware.decorators import session_or_jwt_required, premium_required, admin_required, get_auth_user_id
+from ..utils.helpers import paginate_query, save_file, get_object_or_404
 
 music_api = Blueprint('music_api', __name__)
 
@@ -70,7 +69,7 @@ def get_trending_tracks():
 @music_api.route('/tracks/<int:track_id>', methods=['GET'])
 def get_track(track_id):
     """Récupère les détails d'une piste."""
-    track = Track.query.get_or_404(track_id)
+    track = get_object_or_404(Track, track_id)
     return jsonify({
         'status': 'success',
         'data': track.to_dict(detail=True)
@@ -80,7 +79,7 @@ def get_track(track_id):
 @music_api.route('/tracks/<int:track_id>/play', methods=['POST'])
 def play_track(track_id):
     """Enregistre une écoute."""
-    track = Track.query.get_or_404(track_id)
+    track = get_object_or_404(Track, track_id)
     track.play_count += 1
 
     if track.artist:
@@ -95,7 +94,7 @@ def play_track(track_id):
 @premium_required
 def download_track(track_id):
     """Télécharge une piste (Premium)."""
-    track = Track.query.get_or_404(track_id)
+    track = get_object_or_404(Track, track_id)
 
     if not track.audio_file:
         return jsonify({'status': 'error', 'message': 'Fichier non disponible'}), 404
@@ -126,7 +125,7 @@ def get_artists():
 @music_api.route('/artists/<int:artist_id>', methods=['GET'])
 def get_artist(artist_id):
     """Récupère les détails d'un artiste et ses pistes."""
-    artist = Artist.query.get_or_404(artist_id)
+    artist = get_object_or_404(Artist, artist_id)
     tracks = Track.query.filter_by(
         artist_id=artist_id, is_published=True
     ).order_by(Track.play_count.desc()).all()
@@ -150,7 +149,7 @@ def get_artist(artist_id):
 def get_playlists():
     """Récupère les playlists de l'utilisateur."""
     from ..models import Playlist
-    user_id = get_jwt_identity()
+    user_id = get_auth_user_id()
     playlists = Playlist.query.filter_by(user_id=user_id).all()
     return jsonify({
         'status': 'success',
@@ -163,8 +162,8 @@ def get_playlists():
 def create_playlist():
     """Crée une nouvelle playlist."""
     from ..models import Playlist
-    user_id = get_jwt_identity()
-    data = request.get_json()
+    user_id = get_auth_user_id()
+    data = request.get_json(silent=True) or {}
 
     playlist = Playlist(
         user_id=user_id,
@@ -186,12 +185,12 @@ def create_playlist():
 def add_to_playlist(playlist_id):
     """Ajoute une piste à une playlist."""
     from ..models import Playlist
-    user_id = get_jwt_identity()
+    user_id = get_auth_user_id()
     playlist = Playlist.query.filter_by(id=playlist_id, user_id=user_id).first_or_404()
 
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     track_id = data.get('track_id')
-    track = Track.query.get_or_404(track_id)
+    track = get_object_or_404(Track, track_id)
 
     if track not in playlist.tracks:
         playlist.tracks.append(track)

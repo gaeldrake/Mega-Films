@@ -197,7 +197,7 @@
           <td>
             <div class="table-actions">
               <a href="/movie/{{ movie.slug }}" class="action-btn" target="_blank"><i class="fas fa-eye"></i></a>
-              <form method="POST" action="/admin/movies/{{ movie.id }}/delete" style="display:inline;" onsubmit="return confirm('Supprimer {{ movie.title }} ?')">
+              <form method="POST" action="/admin/movies/{{ movie.id }}/delete" style="display:inline;" data-confirm="Supprimer {{ movie.title }} ?">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="action-btn danger"><i class="fas fa-trash"></i></button>
               </form>

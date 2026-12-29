@@ -1,13 +1,12 @@
 """Routes d'authentification."""
 
-from flask import Blueprint, request, jsonify, render_template, redirect, url_for, flash, make_response
+from flask import Blueprint, request, jsonify, render_template, redirect, url_for, flash
 from flask_jwt_extended import (
-    create_access_token, create_refresh_token,
+    create_access_token,
     jwt_required, get_jwt_identity, get_jwt,
     set_access_cookies, set_refresh_cookies, unset_jwt_cookies
 )
 from flask_login import login_user, logout_user, current_user
-from flask_limiter import Limiter
 from ..services.auth_service import AuthService
 from ..services.email_service import EmailService
 from ..models import User
@@ -48,8 +47,9 @@ def api_register():
     except Exception:
         pass
 
-    # Générer les tokens
+    # Générer les tokens + ouvrir la session navigateur (cohérence login/register)
     access_token, refresh_token, _ = AuthService.login(email, password)
+    login_user(user)
 
     response = jsonify({
         'status': 'success',
@@ -104,9 +104,20 @@ def api_login():
 @auth_bp.route('/api/logout', methods=['POST'])
 @session_or_jwt_required
 def api_logout():
-    from flask_login import logout_user
+    # Révoquer le JWT access s'il est présent (header Bearer ou cookie)
+    try:
+        from flask_jwt_extended import verify_jwt_in_request
+        verify_jwt_in_request(optional=True)
+        payload = get_jwt()
+        if payload and payload.get('jti'):
+            AuthService.logout(payload['jti'], payload['sub'], payload.get('type', 'access'))
+    except Exception:
+        pass  # session seule : rien à révoquer côté JWT
+
     logout_user()
-    return jsonify({'status': 'success', 'message': 'Déconnecté'}), 200
+    response = jsonify({'status': 'success', 'message': 'Déconnecté'})
+    unset_jwt_cookies(response)
+    return response, 200
 
 
 @auth_bp.route('/api/refresh', methods=['POST'])
@@ -114,13 +125,13 @@ def api_logout():
 def api_refresh():
     """API: Rafraîchir le token d'accès."""
     user_id = get_jwt_identity()
-    user = User.query.get(user_id)
+    user = db.session.get(User, int(user_id)) if user_id is not None else None
 
     if not user:
         return jsonify({'status': 'error', 'message': 'Utilisateur non trouvé'}), 404
 
     access_token = create_access_token(
-        identity=user.id,
+        identity=str(user.id),
         additional_claims={
             'username': user.username,
             'plan': user.plan,
@@ -138,11 +149,10 @@ def api_refresh():
 
 
 @auth_bp.route('/api/me', methods=['GET'])
-@jwt_required()
+@session_or_jwt_required
 def api_me():
     """API: Récupérer le profil de l'utilisateur connecté."""
-    user_id = get_jwt_identity()
-    user = User.query.get(user_id)
+    user = get_auth_user()
 
     if not user:
         return jsonify({'status': 'error', 'message': 'Utilisateur non trouvé'}), 404
