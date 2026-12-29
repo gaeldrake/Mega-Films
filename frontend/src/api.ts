@@ -24,6 +24,7 @@ export interface ApiRequestOptions {
   method?: string;
   body?: string;
   headers?: Record<string, string>;
+  signal?: AbortSignal;
 }
 
 /** Lit le jeton CSRF injecté par Jinja dans `data-csrf-token` sur <body>. */
@@ -46,6 +47,7 @@ async function request<T>(url: string, options: ApiRequestOptions = {}): Promise
       ...(options.headers ?? {}),
     },
     credentials: "include",
+    signal: options.signal,
   };
 
   try {
@@ -67,8 +69,8 @@ async function request<T>(url: string, options: ApiRequestOptions = {}): Promise
 
 export const api = {
   request,
-  get<T>(url: string): Promise<T> {
-    return request<T>(url);
+  get<T>(url: string, signal?: AbortSignal): Promise<T> {
+    return request<T>(url, { signal });
   },
   post<T>(url: string, body?: unknown): Promise<T> {
     return request<T>(url, {

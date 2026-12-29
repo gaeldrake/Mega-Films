@@ -80,7 +80,10 @@ export function applyAuthenticatedHeader(username: string, isPremium: boolean): 
   setVisibleById("adBanner", !isPremium);
 }
 
-export async function loadShellConfig(): Promise<void> {
+let shellConfigPromise: Promise<void> | null = null;
+let currentUserPromise: Promise<UserPrivate | null> | null = null;
+
+async function loadShellConfigOnce(): Promise<void> {
   try {
     const response: Response = await fetch(apiUrl("/api/csrf"), { credentials: "include" });
     if (response.ok) {
@@ -98,8 +101,19 @@ export async function loadShellConfig(): Promise<void> {
   }
 }
 
-/** Utilisateur courant via session/JWT cookie, ou null si visiteur (401). */
-export async function loadCurrentUser(): Promise<UserPrivate | null> {
+/** Configuration CSRF… chargée une seule fois (cache SPA), sauf refresh explicite. */
+export function loadShellConfig(): Promise<void> {
+  shellConfigPromise ??= loadShellConfigOnce();
+  return shellConfigPromise;
+}
+
+/** Utilisateur courant via session/JWT cookie, ou null si visiteur (401). Mis en cache. */
+export function loadCurrentUser(): Promise<UserPrivate | null> {
+  currentUserPromise ??= loadCurrentUserOnce();
+  return currentUserPromise;
+}
+
+async function loadCurrentUserOnce(): Promise<UserPrivate | null> {
   try {
     const response: Response = await fetch(apiUrl("/auth/api/me"), { credentials: "include" });
     if (!response.ok) return null;
@@ -115,6 +129,16 @@ export async function loadCurrentUser(): Promise<UserPrivate | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Force le rechargement CSRF + /auth/api/me (après connexion,
+ * déconnexion ou expiration de session), puis ré-applique l'en-tête.
+ */
+export async function refreshSession(): Promise<UserPrivate | null> {
+  shellConfigPromise = null;
+  currentUserPromise = null;
+  return loadPublicShell();
 }
 
 /** Garde des pages connectées (équivalent `@login_required` côté client). */

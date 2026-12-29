@@ -54,22 +54,44 @@ function initKeyboardShortcuts(): void {
   });
 }
 
-function init(): void {
+let spaMode = false;
+let globalShellInitialized = false;
+
+/** Active le mode SPA : le DOMContentLoaded historique ne doit pas réinitialiser les pages. */
+export function setSpaMode(): void {
+  spaMode = true;
+}
+
+/**
+ * Initialisations du shell persistant (navbar, thème, recherche,
+ * mini-lecteur, notifications, déconnexion…) — une seule fois au
+ * démarrage, en SPA comme en multi-pages.
+ */
+export function initGlobalShell(): void {
+  if (globalShellInitialized) return;
+  globalShellInitialized = true;
   initTheme();
   initNavbarScroll();
   initMobileMenu();
   initSearch();
   initMiniPlayer();
-  initMusicCards();
   initDownloadButtons();
   initLogout();
   initScrollAnimations();
   initThemeToggle();
   initNotifications();
   initKeyboardShortcuts();
-  initVideoQualitySelector();
   initLazyLoad();
   initToastDismiss();
+  if (getAppConfig().isAuthenticated) {
+    connectNotificationSSE();
+  }
+}
+
+function init(): void {
+  initGlobalShell();
+  initMusicCards();
+  initVideoQualitySelector();
   bindMovieCards();
   initLoginPage();
   initPlayerPage();
@@ -84,14 +106,15 @@ function init(): void {
   initPricingPage();
 
   if (getAppConfig().isAuthenticated) {
-    connectNotificationSSE();
     void loadRecommendations();
   }
 
   initLiveChatPage();
 }
 
-document.addEventListener("DOMContentLoaded", init);
+document.addEventListener("DOMContentLoaded", () => {
+  if (!spaMode) init();
+});
 
 // ========== CONSOLE BRANDING ==========
 console.log("%c🎬 StreamVault v2.0", "font-size:20px;font-weight:800;color:#7c5cfc;");
