@@ -5,7 +5,7 @@
  * les autres de s'afficher.
  */
 
-import { api, errorMessage } from "./api";
+import { API_BASE, api, errorMessage } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
 import { initMusicCards } from "./music";
 import { bindMovieCards, movieCard } from "./recommendations";
@@ -30,7 +30,7 @@ function coverUrl(track: Track): string {
   const fallback: string = `https://picsum.photos/seed/t${track.id}/400/400`;
   const raw: string = track.cover?.trim() ?? "";
   if (!raw) return fallback;
-  return safeUrl(raw.startsWith("uploads/") ? `/static/${raw}` : raw);
+  return safeUrl(raw.startsWith("uploads/") ? `${API_BASE}/static/${raw}` : raw);
 }
 
 /** Carte musique de l'accueil — markup de templates/index.html. */

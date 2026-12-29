@@ -1,3 +1,4 @@
+import { apiUrl } from "./api";
 /**
  * Bootstrap commun des pages frontend statiques (Vite multi-pages).
  *
@@ -81,7 +82,7 @@ export function applyAuthenticatedHeader(username: string, isPremium: boolean): 
 
 export async function loadShellConfig(): Promise<void> {
   try {
-    const response: Response = await fetch("/api/csrf", { credentials: "same-origin" });
+    const response: Response = await fetch(apiUrl("/api/csrf"), { credentials: "include" });
     if (response.ok) {
       const cfg: CsrfConfigResponse = (await response.json()) as CsrfConfigResponse;
       const body: HTMLElement | null = document.body;
@@ -100,7 +101,7 @@ export async function loadShellConfig(): Promise<void> {
 /** Utilisateur courant via session/JWT cookie, ou null si visiteur (401). */
 export async function loadCurrentUser(): Promise<UserPrivate | null> {
   try {
-    const response: Response = await fetch("/auth/api/me", { credentials: "same-origin" });
+    const response: Response = await fetch(apiUrl("/auth/api/me"), { credentials: "include" });
     if (!response.ok) return null;
     const data: MeResponse = (await response.json()) as MeResponse;
     const body: HTMLElement | null = document.body;

@@ -5,7 +5,7 @@
  */
 
 import "./admin";
-import { api, errorMessage } from "./api";
+import { API_BASE, api, errorMessage } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
 import { loadAdminShell, setTextById, setVisibleById } from "./shell";
 import type { AdminPagination, AdminTracksResponse, Track } from "./types/api";
@@ -13,7 +13,7 @@ import type { AdminPagination, AdminTracksResponse, Track } from "./types/api";
 function coverUrl(raw: string | null, id: number): string {
   const value: string = raw?.trim() ?? "";
   if (!value) return `https://picsum.photos/seed/t${id}/100/100`;
-  return safeUrl(value.startsWith("uploads/") ? `/static/${value}` : value);
+  return safeUrl(value.startsWith("uploads/") ? `${API_BASE}/static/${value}` : value);
 }
 
 /** Durée en secondes → `m:ss` (comme le template Jinja), `—` si absente. */

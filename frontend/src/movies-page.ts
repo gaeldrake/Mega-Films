@@ -18,7 +18,7 @@
  * cette migration n'est pas validée.
  */
 
-import { api, errorMessage } from "./api";
+import { API_BASE, api, errorMessage } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
 import { bindMovieCards } from "./recommendations";
 import { loadPublicShell, setTextById, setVisibleById } from "./shell";
@@ -104,7 +104,7 @@ function posterUrl(movie: Movie): string {
   if (raw) {
     // Jinja rendait `movie.poster` tel quel ; les chemins d'upload stockés
     // (« uploads/… ») sont servis par Flask sous /static en mode séparé.
-    const path: string = raw.startsWith("uploads/") ? `/static/${raw}` : raw;
+    const path: string = raw.startsWith("uploads/") ? `${API_BASE}/static/${raw}` : raw;
     return safeUrl(path);
   }
   return `https://picsum.photos/seed/${movie.id}/400/600`;

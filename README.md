@@ -22,11 +22,13 @@ cp .env.example .env             # puis remplir les secrets
 ## Démarrage (développement)
 
 ```bash
+cd backend
 export FLASK_ENV=development     # valeurs dev par défaut autorisées
 flask init-db                    # ou : flask db upgrade (migrations)
 flask seed                       # données de test (écrase la base !)
 flask create-admin               # compte admin (ADMIN_EMAIL / ADMIN_PASSWORD)
 python run.py                    # http://localhost:5000
+cd ../frontend && npm install && npm run dev   # http://localhost:5173
 ```
 
 ## Commandes utiles
@@ -67,76 +69,53 @@ Sans clés Stripe, définissez `ALLOW_DEMO_PAYMENTS=true` **et**
 `FLASK_ENV=development` pour activer un abonnement sans Stripe.
 Ce mode est désactivé par défaut et interdit en production.
 
-## Structure
+## Structure (front/back séparés, deux hébergeurs)
 
 ```
-run.py                  Point d'entrée
-config.py               Configurations (dev / prod / test)
-app/
-  __init__.py           Factory create_app(), blueprints, commandes CLI
-  models.py             Modèles SQLAlchemy
-  extensions.py         Extensions partagées
-  middleware/           Décorateurs d'auth (session OU JWT)
-  routes/               Blueprints : main, auth, admin, api_* 
-  services/             auth_service, email_service, payment_service
-  utils/                helpers (upload, sanitation), dates (UTC)
-seeds/seed_data.py      Données de test
-templates/              Jinja2 (site public + admin)
-frontend/src/           Sources TypeScript du frontend
-static/                 CSS / bundles JS générés (dist/) / uploads
-migrations/             Migrations Alembic
-tests/                  Tests pytest
+frontend/               Hébergeur A — app.mondomaine.com (Vite multi-pages)
+  package.json          Scripts : dev (Vite :5173), check, build:vite, preview
+  vite.config.mts       Proxy dev vers http://localhost:5000 (repli si VITE_API_URL vide)
+  .env.example          VITE_API_URL=http://localhost:5000 (base du backend, jamais en dur)
+  *.html, admin/*.html  Pages statiques (mêmes URLs visibles qu'avant)
+  partials/             Navbar/footer/sidebar partagés
+  public/css/styles.css CSS du site (copie identique de l'ancien static/css)
+  src/                  TypeScript strict (sans React ni Vue)
+
+backend/                Hébergeur B — api.mondomaine.com (Flask, API uniquement)
+  requirements.txt
+  run.py                python run.py → :5000
+  config.py             FRONTEND_URL, CORS_ORIGINS, COOKIE_DOMAIN (env)
+  app/                  Blueprints API JSON (+ actions admin /admin/*)
+  templates/emails/     Seuls templates restants (e-mails, côté serveur)
+  static/uploads/       Fichiers utilisateurs (médias premium uniquement via /api/stream/*)
+  migrations/, seeds/, tests/
 ```
 
-## Frontend Vite (multi-pages)
-
-Chaque page publique et admin existe en version statique dans
-`frontend/` (HTML + modules TypeScript dans `frontend/src/`), servie
-par Vite en développement et compilée dans `frontend/dist/` pour la
-production. Les templates Jinja d'origine sont toujours présents et
-fonctionnels (aucun n'a été supprimé) ; les emails restent en Jinja
-côté Flask.
+### Développement local (dossiers indépendants)
 
 ```bash
-npm run dev          # Vite sur http://localhost:5173 (proxy /api, /auth/api, /static → Flask :5000)
-npm run build:vite   # Build de production → frontend/dist/
-npm run preview      # Prévisualisation du build sur http://localhost:4173
-npm run check        # Vérification TypeScript (strict)
-npm run build        # Bundles esbuild historiques → static/dist/ (pages Jinja)
+# Terminal 1 — backend
+cd backend && python run.py                 # http://localhost:5000
+
+# Terminal 2 — frontend
+cd frontend && npm install && npm run dev   # http://localhost:5173
 ```
 
-### URLs dynamiques et alias (développement + preview)
+Le frontend appelle le backend via `VITE_API_URL` (voir
+`frontend/.env.example`, défaut local `http://localhost:5000`) avec
+`credentials: "include"` ; le backend n'autorise en CORS que l'origine
+`FRONTEND_URL` (défaut local `http://localhost:5173`). En production,
+définir `VITE_API_URL=https://api.mondomaine.com` côté frontend et
+`FRONTEND_URL=https://app.mondomaine.com` + `COOKIE_DOMAIN=.mondomaine.com`
+côté backend.
 
-Le plugin `frontend-pages` de `vite.config.mts` réécrit les URLs
-propres vers les fichiers statiques :
+### Production (build frontend)
 
-| URL demandée              | Fichier servi           |
-|---------------------------|-------------------------|
-| `/`                       | `index.html`            |
-| `/movies`, `/music`, `/pricing`, `/profile` | `<page>.html` |
-| `/auth/login`             | `login.html`            |
-| `/auth/reset-password/<token>` | `reset-password.html` |
-| `/auth/verify/<token>`    | `verify-email.html`     |
-| `/movie/<slug>`           | `player.html`           |
-| `/admin`, `/admin/`       | `admin/dashboard.html`  |
-| `/admin/movies`, `/admin/movies/add` | `admin/movies.html`, `admin/add-movie.html` |
-| `/admin/music`, `/admin/music/add`   | `admin/music.html`, `admin/add-track.html`  |
-| `/admin/users`, `/admin/stats`, `/admin/settings` | `admin/<page>.html` |
-
-### Fallback en production
-
-Un hébergeur statique ou le reverse-proxy doit appliquer la même
-table de réécriture, car les fichiers générés s'appellent
-`player.html`, `login.html`, etc. Exemple nginx (avant le `try_files`
-général qui sert les assets) :
-
-```nginx
-location /movie/ { try_files /player.html =404; }
-location = /login { try_files /login.html =404; }
-# adaptations équivalentes pour /auth/reset-password/, /auth/verify/, /admin/*, /profile, /pricing…
+```bash
+cd frontend && npm run build:vite   # → frontend/dist/ (fichiers statiques)
 ```
 
-Avec Flask derrière le même reverse-proxy, proxifier aussi
-`/api/`, `/auth/api/` et servez `frontend/dist/` en statique :
-aucun changement de code n'est requis côté backend (les pages Jinja
-restent joignables tant qu'on ne les retire pas des routes).
+Servir `frontend/dist/` sur app.mondomaine.com avec les réécritures
+décrites dans `frontend/vite.config.mts` (fallback SPA par page :
+`/movie/*` → `player.html`, `/admin/*`, etc.), et le backend sur
+api.mondomaine.com.

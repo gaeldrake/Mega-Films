@@ -1,0 +1,17 @@
+{
+  "name": "streamvault",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Frontend StreamVault \u2014 sources TypeScript (frontend/src), bundle navigateur via esbuild (static/dist).",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "dev": "vite",
+    "preview": "vite preview",
+    "build:vite": "vite build"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

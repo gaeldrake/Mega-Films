@@ -7,7 +7,7 @@
  * chat lisent les `data-movie-id` définitifs.
  */
 
-import { api, errorMessage } from "./api";
+import { apiUrl, API_BASE, api, errorMessage } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
 import { bindMovieCards } from "./recommendations";
 import { loadPublicShell, setTextById, setVisibleById } from "./shell";
@@ -58,7 +58,7 @@ function formatDateFr(iso: string | null): string {
 function posterUrl(raw: string | null, id: number): string {
   const value: string = raw?.trim() ?? "";
   if (!value) return `https://picsum.photos/seed/${id}/400/600`;
-  return safeUrl(value.startsWith("uploads/") ? `/static/${value}` : value);
+  return safeUrl(value.startsWith("uploads/") ? `${API_BASE}/static/${value}` : value);
 }
 
 function renderVideoBranch(movie: PlayerDetail, user: UserPrivate | null): void {
@@ -78,7 +78,7 @@ function renderVideoBranch(movie: PlayerDetail, user: UserPrivate | null): void 
     const video: HTMLVideoElement | null = byId<HTMLVideoElement>("videoPlayer");
     if (video) video.dataset.movieId = String(movie.id);
     const source: HTMLSourceElement | null = byId<HTMLSourceElement>("videoSource");
-    if (source) source.src = `/api/stream/video/${movie.id}`;
+    if (source) source.src = apiUrl(`/api/stream/video/${movie.id}`);
 
     const selector: HTMLElement | null = byId("qualitySelector");
     if (selector) {
@@ -174,7 +174,7 @@ function renderActions(movie: PlayerDetail, user: UserPrivate | null): void {
 
 function episodeRow(episode: Episode): string {
   const thumb: string = episode.thumbnail
-    ? `<img src="${safeUrl(episode.thumbnail.startsWith("uploads/") ? `/static/${episode.thumbnail}` : episode.thumbnail)}" style="width:100px;height:56px;object-fit:cover;border-radius:6px;">`
+    ? `<img src="${safeUrl(episode.thumbnail.startsWith("uploads/") ? `${API_BASE}/static/${episode.thumbnail}` : episode.thumbnail)}" style="width:100px;height:56px;object-fit:cover;border-radius:6px;">`
     : "";
   const desc: string = episode.description
     ? `<div style="color:var(--text-muted);font-size:0.8rem;margin-top:2px;">${escapeHtml(episode.description.slice(0, 80))}...</div>`

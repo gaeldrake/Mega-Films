@@ -5,7 +5,7 @@
  * connecté/premium résolu par le shell.
  */
 
-import { api, errorMessage } from "./api";
+import { API_BASE, api, errorMessage } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
 import { initMusicCards, initMusicPage } from "./music";
 import { loadPublicShell, setTextById, setVisibleById } from "./shell";
@@ -62,7 +62,7 @@ function formatCount(value: number | null | undefined): string {
 function coverUrl(raw: string | null, seed: string): string {
   const value: string = raw?.trim() ?? "";
   if (!value) return seed;
-  return safeUrl(value.startsWith("uploads/") ? `/static/${value}` : value);
+  return safeUrl(value.startsWith("uploads/") ? `${API_BASE}/static/${value}` : value);
 }
 
 function isLocked(track: Track): boolean {

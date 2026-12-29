@@ -8,7 +8,7 @@
  */
 
 import "./admin";
-import { api, errorMessage, getCsrfToken } from "./api";
+import { apiUrl, api, errorMessage, getCsrfToken } from "./api";
 import { byId, escapeHtml } from "./dom";
 import { loadAdminShell, setTextById, setVisibleById } from "./shell";
 import { showToast } from "./ui";
@@ -136,10 +136,10 @@ function hideAllPlanMenus(): void {
 async function changePlan(userId: string, plan: string): Promise<void> {
   hideAllPlanMenus();
   try {
-    const r: Response = await fetch(`/admin/users/${userId}/change-plan`, {
+    const r: Response = await fetch(apiUrl(`/admin/users/${userId}/change-plan`), {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
-      credentials: "same-origin",
+      credentials: "include",
       body: JSON.stringify({ plan }),
     });
     if (r.ok) {
@@ -161,10 +161,10 @@ async function toggleActive(btn: HTMLButtonElement): Promise<void> {
   const verb: string = btn.dataset.active === "true" ? "Désactiver" : "Activer";
   if (!confirm(`${verb} ${username} ?`)) return;
   try {
-    const r: Response = await fetch(`/admin/users/${userId}/toggle-active`, {
+    const r: Response = await fetch(apiUrl(`/admin/users/${userId}/toggle-active`), {
       method: "POST",
       headers: { "X-CSRFToken": getCsrfToken() },
-      credentials: "same-origin",
+      credentials: "include",
     });
     if (!r.ok) throw new Error("Erreur serveur");
     await loadUsers();
