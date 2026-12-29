@@ -130,7 +130,7 @@ const HTML = `<section class="pricing-section">
                         <i class="fas fa-chevron-down" style="transition:transform 0.3s;"></i>
                     </button>
                     <div class="faq-content" style="max-height:0;overflow:hidden;transition:max-height 0.3s ease;">
-                        <p style="padding:0 24px 20px;color:var(--text-secondary);line-height:1.7;">Oui ! Gasape films propose un large catalogue gratuit avec publicités. Vous pouvez regarder des films, séries et écouter de la musique sans payer.</p>
+                        <p style="padding:0 24px 20px;color:var(--text-secondary);line-height:1.7;">Oui ! Mega Films propose un large catalogue gratuit avec publicités. Vous pouvez regarder des films, séries et écouter de la musique sans payer.</p>
                     </div>
                 </div>
                 <div class="faq-item" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;">
@@ -157,7 +157,7 @@ const HTML = `<section class="pricing-section">
                         <i class="fas fa-chevron-down" style="transition:transform 0.3s;"></i>
                     </button>
                     <div class="faq-content" style="max-height:0;overflow:hidden;transition:max-height 0.3s ease;">
-                        <p style="padding:0 24px 20px;color:var(--text-secondary);line-height:1.7;">Gasape films est disponible sur navigateur web, smartphone (iOS/Android), tablette, Smart TV, PlayStation, Xbox, et plus encore.</p>
+                        <p style="padding:0 24px 20px;color:var(--text-secondary);line-height:1.7;">Mega Films est disponible sur navigateur web, smartphone (iOS/Android), tablette, Smart TV, PlayStation, Xbox, et plus encore.</p>
                     </div>
                 </div>
                 <div class="faq-item" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;">
@@ -175,7 +175,7 @@ const HTML = `<section class="pricing-section">
 </section>`;
 
 export async function mount(ctx: PageContext): Promise<(() => void) | void> {
-  document.title = 'Abonnements - Gasape films';
+  document.title = 'Abonnements - Mega Films';
   ctx.root.innerHTML = HTML;
   return mountPage(ctx);
 }

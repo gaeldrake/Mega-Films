@@ -24,7 +24,7 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
 <div class="page-header">
   <div class="page-title">
     <h1>Paramètres</h1>
-    <p>Configuration générale de la plateforme Gasape films</p>
+    <p>Configuration générale de la plateforme Mega Films</p>
   </div>
   <button class="btn btn-primary" data-toast="Enregistrement en cours..." data-toast-type="info">
     <i class="fas fa-save"></i> Enregistrer tout
@@ -47,7 +47,7 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
       <div class="form-grid">
         <div>
           <label class="form-label">Nom de la plateforme</label>
-          <input type="text" class="admin-input" value="Gasape films">
+          <input type="text" class="admin-input" value="Mega Films">
         </div>
         <div>
           <label class="form-label">URL du site</label>
@@ -55,7 +55,7 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
         </div>
         <div>
           <label class="form-label">Email de contact</label>
-          <input type="email" class="admin-input" value="contact@gasapefilms.com">
+          <input type="email" class="admin-input" value="contact@megafilms.com">
         </div>
         <div>
           <label class="form-label">Langue par défaut</label>
@@ -241,11 +241,11 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
         </div>
         <div>
           <label class="form-label">Nom d'expéditeur</label>
-          <input type="text" class="admin-input" value="Gasape films">
+          <input type="text" class="admin-input" value="Mega Films">
         </div>
         <div>
           <label class="form-label">Email d'expéditeur</label>
-          <input type="email" class="admin-input" placeholder="noreply@gasapefilms.com">
+          <input type="email" class="admin-input" placeholder="noreply@megafilms.com">
         </div>
       </div>
       <div style="margin-top:14px;">
@@ -353,7 +353,7 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
 </div>${adminClose}`;
 
 export async function mount(ctx: PageContext): Promise<(() => void) | void> {
-  document.title = 'Paramètres — Gasape films';
+  document.title = 'Paramètres — Mega Films';
   ctx.root.innerHTML = HTML;
   return mountPage(ctx);
 }

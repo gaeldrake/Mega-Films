@@ -50,7 +50,7 @@ const HTML = `<section class="catalog-page">
         <!-- Ad Banner (Free users) -->
         <div class="ad-banner" id="adBanner">
             <span class="ad-label">Publicité</span>
-            <p>📢 Profitez de Gasape films sans publicité avec notre abonnement Premium</p>
+            <p>📢 Profitez de Mega Films sans publicité avec notre abonnement Premium</p>
             <a href="/pricing" class="remove-ads">
                 <i class="fas fa-crown"></i> Supprimer les publicités
             </a>
@@ -88,7 +88,7 @@ const HTML = `<section class="catalog-page">
 </section>`;
 
 export async function mount(ctx: PageContext): Promise<(() => void) | void> {
-  document.title = 'Films & Séries - Gasape films';
+  document.title = 'Films & Séries - Mega Films';
   ctx.root.innerHTML = HTML;
   return mountPage(ctx);
 }

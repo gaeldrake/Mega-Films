@@ -204,7 +204,7 @@ const HTML = `<section class="player-page">
 </style>`;
 
 export async function mount(ctx: PageContext): Promise<(() => void) | void> {
-  document.title = 'Gasape films';
+  document.title = 'Mega Films';
   ctx.root.innerHTML = HTML;
   return mountPage(ctx);
 }

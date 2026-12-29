@@ -321,7 +321,7 @@ export async function mountPage(ctx: PageContext): Promise<(() => void) | void> 
     if (ctx.signal.aborted) return;
     const movie: PlayerDetail = response.data;
 
-    document.title = `${movie.title} - Gasape films`;
+    document.title = `${movie.title} - Mega Films`;
     const meta: HTMLMetaElement | null =
       byId<HTMLMetaElement>("pageDescription") ??
       document.querySelector<HTMLMetaElement>('meta[name="description"]');

@@ -40,7 +40,7 @@ const HTML = `<div class="auth-page">
 </div>`;
 
 export async function mount(ctx: PageContext): Promise<(() => void) | void> {
-  document.title = 'Réinitialiser le mot de passe - StreamVault';
+  document.title = 'Réinitialiser le mot de passe - Mega Films';
   ctx.root.innerHTML = HTML;
   return mountPage(ctx);
 }

@@ -66,7 +66,7 @@ class Config:
     MAIL_USE_TLS = _env_bool('MAIL_USE_TLS', True)
     MAIL_USERNAME = os.getenv('MAIL_USERNAME')
     MAIL_PASSWORD = os.getenv('MAIL_PASSWORD')
-    MAIL_DEFAULT_SENDER = os.getenv('MAIL_DEFAULT_SENDER', 'noreply@gasapefilms.com')
+    MAIL_DEFAULT_SENDER = os.getenv('MAIL_DEFAULT_SENDER', 'noreply@megafilms.com')
 
     # Stripe
     STRIPE_SECRET_KEY = os.getenv('STRIPE_SECRET_KEY')
@@ -99,7 +99,7 @@ class Config:
     CORS_ORIGINS = _env_list('CORS_ORIGINS', [FRONTEND_URL])
 
     # App
-    APP_NAME = os.getenv('APP_NAME', 'StreamVault')
+    APP_NAME = os.getenv('APP_NAME', 'Mega Films')
     APP_URL = FRONTEND_URL
     ITEMS_PER_PAGE = 20
     ADMIN_EMAIL = os.getenv('ADMIN_EMAIL', 'admin@gmail.com')

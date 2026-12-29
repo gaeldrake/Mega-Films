@@ -299,7 +299,7 @@ def _register_context_processors(app):
     @app.context_processor
     def inject_globals():
         return {
-            'app_name': app.config.get('APP_NAME', 'StreamVault'),
+            'app_name': app.config.get('APP_NAME', 'Mega Films'),
             'current_year': __import__('datetime').datetime.now().year,
             'stripe_key': app.config.get('STRIPE_PUBLISHABLE_KEY', ''),
         }

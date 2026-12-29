@@ -13,7 +13,7 @@ class EmailService:
         """Envoie un email avec un template HTML."""
         try:
             msg = Message(
-                subject=f"{current_app.config.get('APP_NAME', 'StreamVault')} - {subject}",
+                subject=f"{current_app.config.get('APP_NAME', 'Mega Films')} - {subject}",
                 recipients=[to] if isinstance(to, str) else to,
             )
             msg.html = render_template(f'emails/{template}.html', **kwargs)
@@ -29,7 +29,7 @@ class EmailService:
         verify_url = f"{current_app.config['FRONTEND_URL']}/auth/verify/{user.verification_token}"
         return EmailService.send_email(
             to=user.email,
-            subject="Bienvenue sur StreamVault !",
+            subject="Bienvenue sur Mega Films !",
             template='welcome',
             user=user,
             verify_url=verify_url

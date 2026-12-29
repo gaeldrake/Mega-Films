@@ -83,5 +83,5 @@ export function initGlobalShell(): void {
 }
 
 // ========== CONSOLE BRANDING ==========
-console.log("%c🎬 StreamVault v2.0", "font-size:20px;font-weight:800;color:#7c5cfc;");
+console.log("%c🎬 Mega Films v2.0", "font-size:20px;font-weight:800;color:#7c5cfc;");
 console.log("%c⌨️  Ctrl+K = Recherche | Alt+D = Thème | Espace = Play/Pause", "color:#6060a0;font-size:12px;");

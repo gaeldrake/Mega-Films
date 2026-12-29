@@ -25,7 +25,7 @@ const HTML = `<div class="auth-page">
 </div>`;
 
 export async function mount(ctx: PageContext): Promise<(() => void) | void> {
-  document.title = "Vérification de l'email - StreamVault";
+  document.title = "Vérification de l'email - Mega Films";
   ctx.root.innerHTML = HTML;
   return mountPage(ctx);
 }

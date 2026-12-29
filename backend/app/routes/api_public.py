@@ -27,7 +27,7 @@ def get_csrf_token():
     return jsonify({
         'status': 'success',
         'csrf_token': generate_csrf(),
-        'app_name': current_app.config.get('APP_NAME', 'StreamVault'),
+        'app_name': current_app.config.get('APP_NAME', 'Mega Films'),
         'current_year': datetime.datetime.now().year,
         'stripe_key': current_app.config.get('STRIPE_PUBLISHABLE_KEY', '') or '',
     }), 200

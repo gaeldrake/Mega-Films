@@ -147,7 +147,7 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
 </div>${adminClose}`;
 
 export async function mount(ctx: PageContext): Promise<(() => void) | void> {
-  document.title = 'Tableau de bord — Gasape films';
+  document.title = 'Tableau de bord — Mega Films';
   ctx.root.innerHTML = HTML;
   return mountPage(ctx);
 }
