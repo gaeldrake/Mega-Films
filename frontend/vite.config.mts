@@ -24,6 +24,13 @@ const siteFooter: string = readFileSync(new URL("./partials/site-footer.html", i
 const adminOpen: string = readFileSync(new URL("./partials/admin-open.html", import.meta.url), "utf8");
 const adminClose: string = readFileSync(new URL("./partials/admin-close.html", import.meta.url), "utf8");
 
+const notFoundRaw: string = readFileSync(new URL("./not-found.html", import.meta.url), "utf8");
+const notFoundHtml: string = notFoundRaw
+  .replaceAll("<!-- @include:site-nav -->", siteNav)
+  .replaceAll("<!-- @include:site-footer -->", siteFooter)
+  .replaceAll("<!-- @include:admin-open -->", adminOpen)
+  .replaceAll("<!-- @include:admin-close -->", adminClose);
+
 /** URL publique → fichier HTML migré (None = servi tel quel par Vite/Flask). */
 const exactRoutes: Record<string, string> = {
   "/": "/index.html",
@@ -55,6 +62,32 @@ const proxy = {
  * (le fichier source est `frontend/movies.html`, servi par Vite
  * sous `/movies.html`).
  */
+/**
+ * URL de page inconnue (ni route migrée, ni asset, ni préfixe proxy) :
+ * servie par la page 404 frontend, comme l'ancien errors/404.html.
+ * En production, l'hébergeur doit appliquer le même fallback vers
+ * notFound.html (voir README).
+ */
+function isUnknownPage(req: { method?: string; url?: string }): boolean {
+  if (req.method !== "GET" || !req.url) return false;
+  const path: string = req.url.split("?")[0];
+  if (exactRoutes[path] || exactRoutes[path.replace(/\/$/, "")]) return false;
+  if (/^\/movie\/[^/]+$/.test(path)) return false;
+  if (/^\/auth\/(reset-password|verify)\/[^/]+$/.test(path)) return false;
+  if (
+    path.startsWith("/api/") ||
+    path.startsWith("/auth/api/") ||
+    path.startsWith("/static/") ||
+    path.startsWith("/src/") ||
+    path.startsWith("/@") ||
+    path.startsWith("/node_modules/")
+  ) {
+    return false;
+  }
+  const lastSegment: string = path.slice(path.lastIndexOf("/") + 1);
+  return !lastSegment.includes(".");
+}
+
 function moviesPageUrlRewrite(): Plugin {
   const rewrite = (url: string | undefined): string | undefined => {
     if (!url) return url;
@@ -79,14 +112,26 @@ function moviesPageUrlRewrite(): Plugin {
         .replaceAll("<!-- @include:admin-close -->", adminClose);
     },
     configureServer(server) {
-      server.middlewares.use((req, _res, next) => {
+      server.middlewares.use((req, res, next) => {
         req.url = rewrite(req.url);
+        if (isUnknownPage(req)) {
+          res.statusCode = 404;
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.end(notFoundHtml);
+          return;
+        }
         next();
       });
     },
     configurePreviewServer(server) {
-      server.middlewares.use((req, _res, next) => {
+      server.middlewares.use((req, res, next) => {
         req.url = rewrite(req.url);
+        if (isUnknownPage(req)) {
+          res.statusCode = 404;
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.end(notFoundHtml);
+          return;
+        }
         next();
       });
     },
@@ -132,6 +177,7 @@ export default defineConfig({
         adminUsers: fileURLToPath(new URL("./admin/users.html", import.meta.url)),
         adminStats: fileURLToPath(new URL("./admin/stats.html", import.meta.url)),
         adminSettings: fileURLToPath(new URL("./admin/settings.html", import.meta.url)),
+        notFound: fileURLToPath(new URL("./not-found.html", import.meta.url)),
       },
     },
   },

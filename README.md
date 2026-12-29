@@ -21,15 +21,32 @@ cp .env.example .env             # puis remplir les secrets
 
 ## Démarrage (développement)
 
-```bash
+Commandes pour l'invite de commandes Windows (cmd.exe), sans commentaire
+en fin de ligne. L'environnement virtuel `.venv` est créé dans `backend/`.
+
+```bat
 cd backend
-export FLASK_ENV=development     # valeurs dev par défaut autorisées
-flask init-db                    # ou : flask db upgrade (migrations)
-flask seed                       # données de test (écrase la base !)
-flask create-admin               # compte admin (ADMIN_EMAIL / ADMIN_PASSWORD)
-python run.py                    # http://localhost:5000
-cd ../frontend && npm install && npm run dev   # http://localhost:5173
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+set FLASK_ENV=development
+flask init-db
+flask create-admin
+python run.py
 ```
+
+Le backend démarre sur http://localhost:5000. Dans un second terminal :
+
+```bat
+cd frontend
+npm install
+npm run dev
+```
+
+Le frontend démarre sur http://localhost:5173.
+
+Attention : ne jamais lancer `flask seed` ni `flask reset-db` sur une
+base réelle — ces commandes écrasent les données.
 
 ## Commandes utiles
 
@@ -57,7 +74,9 @@ pytest
 2. Utiliser PostgreSQL (`DATABASE_URL=postgresql://...`) plutôt que SQLite.
 3. Définir `REDIS_URL` pour le rate limiting multi-workers
    (gunicorn : `gunicorn -w 4 run:app` — ne pas utiliser le mode debug).
-4. Restreindre `CORS_ORIGINS` à vos domaines réels (jamais `*`).
+4. Définir `FRONTEND_URL` sur le domaine réel du frontend : il sert
+   d'origine CORS unique autorisée (avec credentials, jamais `*`) et
+   de base des liens e-mails/Stripe. Surcharge possible via `CORS_ORIGINS`.
 5. Configurer Stripe (`STRIPE_*`) et le webhook
    (`checkout.session.completed`, `invoice.payment_succeeded`,
    `customer.subscription.deleted`).
@@ -93,12 +112,19 @@ backend/                Hébergeur B — api.mondomaine.com (Flask, API uniqueme
 
 ### Développement local (dossiers indépendants)
 
-```bash
-# Terminal 1 — backend
-cd backend && python run.py                 # http://localhost:5000
+Terminal 1, pour le backend (invite de commandes Windows) :
 
-# Terminal 2 — frontend
-cd frontend && npm install && npm run dev   # http://localhost:5173
+```bat
+cd backend
+.venv\Scripts\activate
+python run.py
+```
+
+Terminal 2, pour le frontend :
+
+```bat
+cd frontend
+npm run dev
 ```
 
 Le frontend appelle le backend via `VITE_API_URL` (voir
@@ -111,9 +137,12 @@ côté backend.
 
 ### Production (build frontend)
 
-```bash
-cd frontend && npm run build:vite   # → frontend/dist/ (fichiers statiques)
+```bat
+cd frontend
+npm run build
 ```
+
+Les fichiers statiques sont produits dans `frontend/dist/`.
 
 Servir `frontend/dist/` sur app.mondomaine.com avec les réécritures
 décrites dans `frontend/vite.config.mts` (fallback SPA par page :

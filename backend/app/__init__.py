@@ -3,7 +3,7 @@
 import os
 import logging
 from logging.handlers import RotatingFileHandler
-from flask import Flask
+from flask import Flask, jsonify, request
 from config import config_map
 
 
@@ -307,6 +307,15 @@ def _register_context_processors(app):
 
 def _register_error_handlers(app):
     from flask import render_template, jsonify, request
+
+    @app.before_request
+    def _block_direct_media_files():
+        # Les fichiers média (audio/vidéo) ne sont jamais servis directement :
+        # seul /api/stream/* (contrôle premium) y donne accès. Les affiches
+        # et pochettes restent publiques sous /static/uploads/.
+        if request.path.startswith('/static/uploads/media/'):
+            return jsonify({'status': 'error', 'message': 'Contenu non disponible'}), 404
+        return None
 
     @app.errorhandler(404)
     def not_found(error):
