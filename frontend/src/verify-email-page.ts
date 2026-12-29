@@ -22,6 +22,7 @@ function tokenFromUrl(): string {
 }
 
 await loadPublicShell();
+await import("./app");
 
 const messageEl: HTMLElement | null = byId("verifyEmailMessage");
 try {
