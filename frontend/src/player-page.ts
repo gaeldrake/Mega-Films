@@ -9,10 +9,13 @@
 
 import { apiUrl, API_BASE, api, errorMessage } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
+import { initLiveChatPage } from "./chat";
+import { spaReload } from "./nav";
+import { initPlayerPage, initVideoQualitySelector } from "./player";
 import { bindMovieCards } from "./recommendations";
-import { loadPublicShell, setTextById, setVisibleById } from "./shell";
+import type { PageContext } from "./router";
+import { setTextById, setVisibleById } from "./shell";
 import type { Episode, Genre, Movie, MovieDetail, Review, UserPrivate } from "./types/api";
-import "./navbar";
 
 interface PlayerDetail extends MovieDetail {
   video_file: string | null;
@@ -36,8 +39,8 @@ interface MovieReviewsResponse {
   };
 }
 
-function slugFromUrl(): string {
-  const parts: string[] = window.location.pathname.split("/").filter(Boolean);
+function slugFromPath(path: string): string {
+  const parts: string[] = path.split("/").filter(Boolean);
   const raw: string = parts[parts.length - 1] ?? "";
   try {
     return decodeURIComponent(raw);
@@ -281,13 +284,15 @@ function renderSimilar(movies: Movie[]): void {
 }
 
 /** Avis approuvés, 20 maximum comme la page Flask (API paginée par 10). */
-async function loadReviews(movieId: number): Promise<Review[]> {
+async function loadReviews(movieId: number, signal?: AbortSignal): Promise<Review[]> {
   const first: MovieReviewsResponse = await api.get<MovieReviewsResponse>(
     `/api/movies/${movieId}/reviews?page=1`,
+    signal,
   );
   if (first.pagination.total <= 10) return first.data;
   const second: MovieReviewsResponse = await api.get<MovieReviewsResponse>(
     `/api/movies/${movieId}/reviews?page=2`,
+    signal,
   );
   return [...first.data, ...second.data].slice(0, 20);
 }
@@ -299,40 +304,53 @@ function showPlayerError(error: unknown): void {
   setVisibleById("playerError", true);
 }
 
-const currentUser: UserPrivate | null = await loadPublicShell();
-await import("./app");
+export async function mountPage(ctx: PageContext): Promise<(() => void) | void> {
+  const currentUser: UserPrivate | null = ctx.user;
+  let chatCleanup: (() => void) | undefined;
 
-try {
-  const slug: string = slugFromUrl();
-  const response: PlayerResponse = await api.get<PlayerResponse>(
-    `/api/movies/by-slug/${encodeURIComponent(slug)}`,
-  );
-  const movie: PlayerDetail = response.data;
-
-  document.title = `${movie.title} - Gasape films`;
-  const meta: HTMLMetaElement | null = byId<HTMLMetaElement>("pageDescription");
-  if (meta) meta.content = movie.description ? movie.description.slice(0, 160) : movie.title;
-
-  renderVideoBranch(movie, currentUser);
-  renderMeta(movie);
-  renderActions(movie, currentUser);
-  renderEpisodes(movie);
-  renderRatingStars();
-  renderSimilar(movie.similar_movies);
+  byId("playerRetryBtn")?.addEventListener("click", () => {
+    spaReload();
+  });
 
   try {
-    const reviews: Review[] = await loadReviews(movie.id);
-    renderReviews(reviews, movie.votes_count ?? reviews.length);
-  } catch {
-    renderReviews([], movie.votes_count ?? 0);
+    const slug: string = slugFromPath(ctx.path);
+    const response: PlayerResponse = await api.get<PlayerResponse>(
+      `/api/movies/by-slug/${encodeURIComponent(slug)}`,
+      ctx.signal,
+    );
+    if (ctx.signal.aborted) return;
+    const movie: PlayerDetail = response.data;
+
+    document.title = `${movie.title} - Gasape films`;
+    const meta: HTMLMetaElement | null =
+      byId<HTMLMetaElement>("pageDescription") ??
+      document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (meta) meta.content = movie.description ? movie.description.slice(0, 160) : movie.title;
+
+    renderVideoBranch(movie, currentUser);
+    renderMeta(movie);
+    renderActions(movie, currentUser);
+    renderEpisodes(movie);
+    renderRatingStars();
+    renderSimilar(movie.similar_movies);
+
+    // Liaisons propres à la page, une fois les data-* définitifs en place.
+    initPlayerPage(ctx.signal);
+    initVideoQualitySelector();
+    chatCleanup = initLiveChatPage(ctx.signal);
+
+    try {
+      const reviews: Review[] = await loadReviews(movie.id, ctx.signal);
+      if (!ctx.signal.aborted) renderReviews(reviews, movie.votes_count ?? reviews.length);
+    } catch {
+      if (!ctx.signal.aborted) renderReviews([], movie.votes_count ?? 0);
+    }
+
+    setVisibleById("playerLoading", false);
+    setVisibleById("playerContent", true);
+  } catch (error) {
+    if (!ctx.signal.aborted) showPlayerError(error);
   }
 
-  setVisibleById("playerLoading", false);
-  setVisibleById("playerContent", true);
-} catch (error) {
-  showPlayerError(error);
+  return chatCleanup;
 }
-
-byId("playerRetryBtn")?.addEventListener("click", () => {
-  window.location.reload();
-});

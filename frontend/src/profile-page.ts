@@ -7,8 +7,11 @@
 
 import { API_BASE, api, errorMessage } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
+import { spaNavigate, spaReload } from "./nav";
+import { initProfilePage } from "./profile";
 import { bindMovieCards } from "./recommendations";
-import { loadShellConfig, requireUser, setTextById, setVisibleById } from "./shell";
+import type { PageContext } from "./router";
+import { setTextById, setVisibleById } from "./shell";
 import type {
   HistoryListItem,
   HistoryListResponse,
@@ -20,7 +23,6 @@ import type {
   WatchlistListItem,
   WatchlistListResponse,
 } from "./types/api";
-import "./navbar";
 
 const MONTHS_EN: readonly string[] = [
   "January", "February", "March", "April", "May", "June",
@@ -204,17 +206,24 @@ function showError(error: unknown): void {
   setVisibleById("profileError", true);
 }
 
-await loadShellConfig();
-const currentUser: UserPrivate | null = await requireUser();
-if (currentUser) {
-  await import("./app");
+export async function mountPage(ctx: PageContext): Promise<void> {
+  const currentUser: UserPrivate | null = ctx.user;
+  if (!currentUser) {
+    spaNavigate("/auth/login");
+    return;
+  }
+  initProfilePage(ctx.signal);
+  byId("profileRetryBtn")?.addEventListener("click", () => {
+    spaReload();
+  });
   try {
     const [profile, watchlist, history, payments] = await Promise.all([
-      api.get<ProfileResponse>("/api/users/profile"),
-      api.get<WatchlistListResponse>("/api/users/watchlist"),
-      api.get<HistoryListResponse>("/api/users/history"),
-      api.get<PaymentsListResponse>("/api/users/payments"),
+      api.get<ProfileResponse>("/api/users/profile", ctx.signal),
+      api.get<WatchlistListResponse>("/api/users/watchlist", ctx.signal),
+      api.get<HistoryListResponse>("/api/users/history", ctx.signal),
+      api.get<PaymentsListResponse>("/api/users/payments", ctx.signal),
     ]);
+    if (ctx.signal.aborted) return;
     renderHeader(profile.data);
     renderWatchlist(watchlist.data);
     renderHistory(history.data);
@@ -222,10 +231,6 @@ if (currentUser) {
     setVisibleById("profileLoading", false);
     setVisibleById("profileContent", true);
   } catch (error) {
-    showError(error);
+    if (!ctx.signal.aborted) showError(error);
   }
 }
-
-byId("profileRetryBtn")?.addEventListener("click", () => {
-  window.location.reload();
-});

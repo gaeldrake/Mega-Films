@@ -8,6 +8,9 @@
 
 import { apiUrl, getCsrfToken } from "./api";
 import { byId } from "./dom";
+import { spaNavigate, spaReload } from "./nav";
+import { disconnectNotifications } from "./notifications";
+import { refreshSession } from "./shell";
 
 type AdminToastType = "success" | "error" | "warning" | "info";
 
@@ -63,10 +66,12 @@ async function adminLogout(): Promise<void> {
       headers: { "X-CSRFToken": getCsrfToken(), "Content-Type": "application/json" },
       credentials: "include",
     });
-    window.location.href = "/auth/login";
   } catch {
-    window.location.href = "/auth/login";
+    /* déconnexion forcée côté client */
   }
+  await refreshSession();
+  disconnectNotifications();
+  spaNavigate("/auth/login");
 }
 
 // ---------------------------------------------------------------- toasts
@@ -240,7 +245,7 @@ function togglePlanMenu(id: string): void {
   menu.style.display = isOpen ? "none" : "block";
 }
 
-async function changePlan(userId: string, plan: string): Promise<void> {
+async function changePlan(userId: string, plan: string, signal?: AbortSignal): Promise<void> {
   hideAllPlanMenus();
   try {
     const r: Response = await fetch(apiUrl(`/admin/users/${userId}/change-plan`), {
@@ -251,14 +256,16 @@ async function changePlan(userId: string, plan: string): Promise<void> {
     });
     if (r.ok) {
       adminToast(`Plan changé: ${plan}`, "success");
-      setTimeout(() => location.reload(), 800);
+      setTimeout(() => {
+        if (!signal?.aborted) spaReload();
+      }, 800);
     } else adminToast("Erreur", "error");
   } catch {
     adminToast("Erreur réseau", "error");
   }
 }
 
-function bindPlanMenus(): void {
+function bindPlanMenus(signal?: AbortSignal): () => void {
   document.querySelectorAll<HTMLElement>("[data-plan-menu-user]").forEach((btn: HTMLElement) => {
     btn.addEventListener("click", () => {
       togglePlanMenu(btn.dataset.planMenuUser ?? "");
@@ -267,7 +274,7 @@ function bindPlanMenus(): void {
 
   document.querySelectorAll<HTMLElement>("[data-change-plan-user]").forEach((btn: HTMLElement) => {
     btn.addEventListener("click", () => {
-      void changePlan(btn.dataset.changePlanUser ?? "", btn.dataset.changePlanValue ?? "");
+      void changePlan(btn.dataset.changePlanUser ?? "", btn.dataset.changePlanValue ?? "", signal);
     });
     btn.addEventListener("mouseover", () => {
       btn.style.background = "var(--bg-elevated)";
@@ -277,17 +284,19 @@ function bindPlanMenus(): void {
     });
   });
 
-  document.addEventListener("click", (e: MouseEvent) => {
+  const onDocumentClick = (e: MouseEvent): void => {
     if (e.target instanceof Element && !e.target.closest(".plan-dropdown")) {
       hideAllPlanMenus();
     }
-  });
+  };
+  document.addEventListener("click", onDocumentClick);
+  return () => document.removeEventListener("click", onDocumentClick);
 }
 
 // ---------------------------------------------------------------- compteur sidebar
 
-function loadSidebarPremiumCount(): void {
-  fetch(apiUrl("/api/users/count"), { credentials: "include" })
+function loadSidebarPremiumCount(signal?: AbortSignal): void {
+  fetch(apiUrl("/api/users/count"), { credentials: "include", signal })
     .then((r: Response) => (r.ok ? r.json() : null) as Promise<unknown>)
     .then((d: unknown) => {
       if (typeof d === "object" && d !== null && "premium_count" in d) {
@@ -301,7 +310,11 @@ function loadSidebarPremiumCount(): void {
 
 // ---------------------------------------------------------------- initialisation
 
-function initAdmin(): void {
+/**
+ * Initialise le chrome admin de la page montée en SPA.
+ * Retourne une fonction de nettoyage (écouteurs document).
+ */
+export function initAdminPage(signal?: AbortSignal): () => void {
   initAdminTheme();
 
   byId("sidebarToggle")?.addEventListener("click", toggleSidebar);
@@ -317,8 +330,8 @@ function initAdmin(): void {
   bindConfirmForms();
   bindPreviewInputs();
   bindSettingsTabs();
-  bindPlanMenus();
-  loadSidebarPremiumCount();
-}
+  const unbindPlanMenus: () => void = bindPlanMenus(signal);
+  loadSidebarPremiumCount(signal);
 
-document.addEventListener("DOMContentLoaded", initAdmin);
+  return unbindPlanMenus;
+}

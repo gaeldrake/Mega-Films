@@ -72,16 +72,17 @@ export const api = {
   get<T>(url: string, signal?: AbortSignal): Promise<T> {
     return request<T>(url, { signal });
   },
-  post<T>(url: string, body?: unknown): Promise<T> {
+  post<T>(url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
     return request<T>(url, {
       method: "POST",
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
     });
   },
-  put<T>(url: string, body: unknown): Promise<T> {
-    return request<T>(url, { method: "PUT", body: JSON.stringify(body) });
+  put<T>(url: string, body: unknown, signal?: AbortSignal): Promise<T> {
+    return request<T>(url, { method: "PUT", body: JSON.stringify(body), signal });
   },
-  del<T>(url: string): Promise<T> {
-    return request<T>(url, { method: "DELETE" });
+  del<T>(url: string, signal?: AbortSignal): Promise<T> {
+    return request<T>(url, { method: "DELETE", signal });
   },
 };

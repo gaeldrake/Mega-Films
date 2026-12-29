@@ -20,7 +20,6 @@ import type {
   TrendingTracksResponse,
   UserPrivate,
 } from "../types/api";
-import { initScrollAnimations } from "../ui";
 
 const HOME_HTML = `<!-- HERO -->
 <section class="hero">
@@ -245,7 +244,6 @@ export async function mount(ctx: PageContext): Promise<(() => void) | void> {
   document.title = "Gasape films - Films & Musique en Streaming";
   ctx.root.innerHTML = HOME_HTML;
   applyCtaState(ctx.user);
-  initScrollAnimations();
 
   // Requêtes indépendantes en parallèle, annulées si départ de la page.
   void Promise.allSettled([
@@ -255,7 +253,7 @@ export async function mount(ctx: PageContext): Promise<(() => void) | void> {
     loadTrendingTracks(ctx.signal),
   ]);
   if (ctx.user) {
-    void loadRecommendations();
+    void loadRecommendations(ctx.signal);
   }
 
   return () => {

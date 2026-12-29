@@ -5,12 +5,11 @@
  * et le mini-lecteur ne sont jamais démontés ensuite.
  */
 
-import { initGlobalShell, setSpaMode } from "./app";
+import { initGlobalShell } from "./app";
 import { startRouter } from "./router";
 import { loadPublicShell } from "./shell";
 import "./navbar";
 
-setSpaMode();
 await loadPublicShell();
 initGlobalShell();
 startRouter();

@@ -1,18 +1,18 @@
 /**
- * Page `/auth/login` migrée. Le shell charge d'abord le jeton CSRF (les
- * formulaires API en ont besoin avec cookie) ; si l'utilisateur est déjà
- * connecté, la route Flask redirigeait vers `/` — même comportement ici.
- * Toute la logique des onglets/formulaires reste celle de login.ts,
- * initialisée par app.ts.
+ * Page `/auth/login` (SPA) : si l'utilisateur est déjà connecté, on
+ * navigue vers l'accueil (comportement historique de la route Flask) ;
+ * sinon les onglets/formulaires sont initialisés par login.ts.
+ * Le shell (CSRF + utilisateur) est déjà chargé une fois par la SPA.
  */
 
-import { loadPublicShell } from "./shell";
-import type { UserPrivate } from "./types/api";
-import "./navbar";
+import { initLoginPage } from "./login";
+import { spaNavigate } from "./nav";
+import type { PageContext } from "./router";
 
-const currentUser: UserPrivate | null = await loadPublicShell();
-if (currentUser) {
-  window.location.replace("/");
-} else {
-  await import("./app");
+export async function mountPage(ctx: PageContext): Promise<void> {
+  if (ctx.user) {
+    spaNavigate("/");
+    return;
+  }
+  initLoginPage(ctx.signal);
 }

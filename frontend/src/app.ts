@@ -1,19 +1,16 @@
 /**
- * Point d'entrée du bundle public (remplace static/js/app.js).
- * Initialise les modules dans le même ordre que l'ancien script,
- * puis les liaisons propres aux pages (script inline historiques).
+ * Initialisations du shell persistant de la SPA : navbar, thème,
+ * recherche, mini-lecteur, notifications et déconnexion existent
+ * une seule fois et ne sont jamais démontés. Les modules propres
+ * aux pages (login, player, profile, chat…) sont chargés paresseusement
+ * par le routeur avec leur page.
  */
 
 import { initLogout, initPricingPage } from "./account";
-import { initLiveChatPage } from "./chat";
 import { byId, getAppConfig } from "./dom";
-import { initLoginPage } from "./login";
-import { hasCurrentTrack, initDownloadButtons, initMiniPlayer, initMusicCards, initMusicPage, togglePlayback } from "./music";
+import { hasCurrentTrack, initDownloadButtons, initMiniPlayer, togglePlayback } from "./music";
 import { closeNotificationDropdown, connectNotificationSSE, initNotifications } from "./notifications";
-import { initPlayerPage, initVideoQualitySelector } from "./player";
-import { initProfilePage } from "./profile";
-import { bindMovieCards, loadRecommendations } from "./recommendations";
-import { initMoviesFilters, initSearch } from "./search";
+import { initSearch } from "./search";
 import { flipTheme, initTheme, initThemeToggle } from "./theme";
 import {
   initLazyLoad,
@@ -22,6 +19,9 @@ import {
   initScrollAnimations,
   initToastDismiss,
 } from "./ui";
+
+// Ré-exporté pour compatibilité des anciens points d'import.
+export { initPricingPage };
 
 function initKeyboardShortcuts(): void {
   document.addEventListener("keydown", (e: KeyboardEvent) => {
@@ -54,18 +54,12 @@ function initKeyboardShortcuts(): void {
   });
 }
 
-let spaMode = false;
 let globalShellInitialized = false;
 
-/** Active le mode SPA : le DOMContentLoaded historique ne doit pas réinitialiser les pages. */
-export function setSpaMode(): void {
-  spaMode = true;
-}
-
 /**
- * Initialisations du shell persistant (navbar, thème, recherche,
- * mini-lecteur, notifications, déconnexion…) — une seule fois au
- * démarrage, en SPA comme en multi-pages.
+ * Initialisations du shell persistant — une seule fois au démarrage.
+ * Le raccourci Espace musique reste actif : le mini-lecteur n'est
+ * jamais démonté pendant la navigation.
  */
 export function initGlobalShell(): void {
   if (globalShellInitialized) return;
@@ -87,34 +81,6 @@ export function initGlobalShell(): void {
     connectNotificationSSE();
   }
 }
-
-function init(): void {
-  initGlobalShell();
-  initMusicCards();
-  initVideoQualitySelector();
-  bindMovieCards();
-  initLoginPage();
-  initPlayerPage();
-  initProfilePage();
-  // Page /movies migrée en statique (data-movies-static) : ses filtres sont
-  // relancés en TypeScript sans rechargement par movies-page.ts plutôt que
-  // par la navigation historique ci-dessous (pages Jinja inchangées).
-  if (document.body?.dataset.moviesStatic !== "true") {
-    initMoviesFilters();
-  }
-  initMusicPage();
-  initPricingPage();
-
-  if (getAppConfig().isAuthenticated) {
-    void loadRecommendations();
-  }
-
-  initLiveChatPage();
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  if (!spaMode) init();
-});
 
 // ========== CONSOLE BRANDING ==========
 console.log("%c🎬 StreamVault v2.0", "font-size:20px;font-weight:800;color:#7c5cfc;");

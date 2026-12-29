@@ -5,10 +5,14 @@
  * via `DELETE /api/movies/<id>` (admin uniquement).
  */
 
-import "./admin";
+import { initAdminPage } from "./admin";
 import { API_BASE, api, errorMessage } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
-import { loadAdminShell, setTextById, setVisibleById } from "./shell";
+import { spaNavigate, spaReload } from "./nav";
+import type { PageContext } from "./router";
+
+let activeSignal: AbortSignal | undefined;
+import { guardAdminUser, setTextById, setVisibleById } from "./shell";
 import type { AdminDashboardResponse, AdminUser, Movie } from "./types/api";
 
 function formatDateFr(iso: string | null): string {
@@ -132,62 +136,67 @@ function showAdminError(error: unknown): void {
   setVisibleById("adminError", true);
 }
 
-const admin = await loadAdminShell();
-if (admin) {
-  setTextById("welcomeUsername", admin.username);
-  try {
-    const response: AdminDashboardResponse = await api.get<AdminDashboardResponse>(
-      "/api/admin/dashboard",
-    );
-    const { stats, recent_users, popular_movies } = response.data;
-
-    setTextById("statTotalUsers", String(stats.total_users));
-    setTextById("statTotalMovies", String(stats.total_movies));
-    setTextById("statPremiumUsers", String(stats.premium_users));
-    setTextById("statTotalTracks", String(stats.total_tracks));
-    setTextById("monthlyRevenue", `${stats.monthly_revenue}€`);
-
-    const total: number = Math.max(stats.total_users, 1);
-    const freeCount: number = stats.total_users - stats.premium_users;
-    const dist: HTMLElement | null = byId("planDistribution");
-    if (dist) {
-      dist.innerHTML =
-        planBar("Premium", stats.premium_users, "var(--warning)", total) +
-        planBar("Gratuit", freeCount, "var(--accent)", total);
+export async function mountPage(ctx: PageContext): Promise<(() => void) | void> {
+  activeSignal = ctx.signal;
+  const admin = ctx.user;
+  if (!guardAdminUser(admin)) return;
+  const cleanupAdmin: () => void = initAdminPage(ctx.signal);
+  byId("adminRetryBtn")?.addEventListener("click", () => {
+    spaReload();
+  });
+  if (admin) {
+    setTextById("welcomeUsername", admin.username);
+    try {
+      const response: AdminDashboardResponse = await api.get<AdminDashboardResponse>(
+        "/api/admin/dashboard",
+      );
+      const { stats, recent_users, popular_movies } = response.data;
+  
+      setTextById("statTotalUsers", String(stats.total_users));
+      setTextById("statTotalMovies", String(stats.total_movies));
+      setTextById("statPremiumUsers", String(stats.premium_users));
+      setTextById("statTotalTracks", String(stats.total_tracks));
+      setTextById("monthlyRevenue", `${stats.monthly_revenue}€`);
+  
+      const total: number = Math.max(stats.total_users, 1);
+      const freeCount: number = stats.total_users - stats.premium_users;
+      const dist: HTMLElement | null = byId("planDistribution");
+      if (dist) {
+        dist.innerHTML =
+          planBar("Premium", stats.premium_users, "var(--warning)", total) +
+          planBar("Gratuit", freeCount, "var(--accent)", total);
+      }
+  
+      const usersBody: HTMLElement | null = byId("recentUsersBody");
+      if (usersBody) {
+        usersBody.innerHTML =
+          recent_users.length > 0
+            ? recent_users.map(recentUserRow).join("")
+            : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:32px;">Aucun utilisateur</td></tr>';
+      }
+  
+      const topList: HTMLElement | null = byId("topMoviesList");
+      if (topList) {
+        topList.innerHTML =
+          popular_movies.length > 0
+            ? popular_movies.map(topMovieRow).join("")
+            : '<p style="color:var(--text-muted);font-size:0.8rem;text-align:center;">Aucun film</p>';
+      }
+  
+      const moviesBody: HTMLElement | null = byId("popularMoviesBody");
+      if (moviesBody) {
+        moviesBody.innerHTML =
+          popular_movies.length > 0
+            ? popular_movies.map(popularMovieRow).join("")
+            : '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:32px;">Aucun film ajouté</td></tr>';
+        bindDeleteButtons(moviesBody);
+      }
+  
+      setVisibleById("adminLoading", false);
+      setVisibleById("adminContent", true);
+    } catch (error) {
+      showAdminError(error);
     }
-
-    const usersBody: HTMLElement | null = byId("recentUsersBody");
-    if (usersBody) {
-      usersBody.innerHTML =
-        recent_users.length > 0
-          ? recent_users.map(recentUserRow).join("")
-          : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:32px;">Aucun utilisateur</td></tr>';
-    }
-
-    const topList: HTMLElement | null = byId("topMoviesList");
-    if (topList) {
-      topList.innerHTML =
-        popular_movies.length > 0
-          ? popular_movies.map(topMovieRow).join("")
-          : '<p style="color:var(--text-muted);font-size:0.8rem;text-align:center;">Aucun film</p>';
-    }
-
-    const moviesBody: HTMLElement | null = byId("popularMoviesBody");
-    if (moviesBody) {
-      moviesBody.innerHTML =
-        popular_movies.length > 0
-          ? popular_movies.map(popularMovieRow).join("")
-          : '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:32px;">Aucun film ajouté</td></tr>';
-      bindDeleteButtons(moviesBody);
-    }
-
-    setVisibleById("adminLoading", false);
-    setVisibleById("adminContent", true);
-  } catch (error) {
-    showAdminError(error);
   }
+  return cleanupAdmin;
 }
-
-byId("adminRetryBtn")?.addEventListener("click", () => {
-  window.location.reload();
-});

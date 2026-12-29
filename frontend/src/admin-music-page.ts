@@ -4,10 +4,14 @@
  * `DELETE /api/music/tracks/<id>` (admin uniquement).
  */
 
-import "./admin";
+import { initAdminPage } from "./admin";
 import { API_BASE, api, errorMessage } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
-import { loadAdminShell, setTextById, setVisibleById } from "./shell";
+import { spaNavigate, spaReload } from "./nav";
+import type { PageContext } from "./router";
+
+let activeSignal: AbortSignal | undefined;
+import { guardAdminUser, setTextById, setVisibleById } from "./shell";
 import type { AdminPagination, AdminTracksResponse, Track } from "./types/api";
 
 function coverUrl(raw: string | null, id: number): string {
@@ -153,17 +157,18 @@ async function loadTracks(): Promise<void> {
   }
 }
 
-window.addEventListener("popstate", () => {
-  void loadTracks();
-});
-
-const admin = await loadAdminShell();
-if (admin) {
-  setVisibleById("adminLoading", false);
-  setVisibleById("adminContent", true);
-  await loadTracks();
+export async function mountPage(ctx: PageContext): Promise<(() => void) | void> {
+  activeSignal = ctx.signal;
+  const admin = ctx.user;
+  if (!guardAdminUser(admin)) return;
+  const cleanupAdmin: () => void = initAdminPage(ctx.signal);
+  byId("adminRetryBtn")?.addEventListener("click", () => {
+    spaReload();
+  });
+  if (admin) {
+    setVisibleById("adminLoading", false);
+    setVisibleById("adminContent", true);
+    await loadTracks();
+  }
+  return cleanupAdmin;
 }
-
-byId("adminRetryBtn")?.addEventListener("click", () => {
-  window.location.reload();
-});

@@ -7,10 +7,14 @@
  * chargement du DOM, avant l'injection des lignes).
  */
 
-import "./admin";
+import { initAdminPage } from "./admin";
 import { apiUrl, api, errorMessage, getCsrfToken } from "./api";
 import { byId, escapeHtml } from "./dom";
-import { loadAdminShell, setTextById, setVisibleById } from "./shell";
+import { spaNavigate, spaReload } from "./nav";
+import type { PageContext } from "./router";
+
+let activeSignal: AbortSignal | undefined;
+import { guardAdminUser, setTextById, setVisibleById } from "./shell";
 import { showToast } from "./ui";
 import type { AdminPagination, AdminUser, AdminUsersResponse } from "./types/api";
 
@@ -140,12 +144,13 @@ async function changePlan(userId: string, plan: string): Promise<void> {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
       credentials: "include",
+      signal: activeSignal,
       body: JSON.stringify({ plan }),
     });
     if (r.ok) {
       showToast(`Plan changé: ${plan}`, "success");
       setTimeout(() => {
-        window.location.reload();
+        if (!activeSignal?.aborted) spaReload();
       }, 800);
     } else {
       showToast("Erreur", "error");
@@ -280,51 +285,56 @@ async function loadUsers(): Promise<void> {
   }
 }
 
-const admin = await loadAdminShell();
-if (admin) {
-  const state: UsersState = readStateFromUrl();
-  const planSelect: HTMLSelectElement | null = byId<HTMLSelectElement>("planSelect");
-  const searchInput: HTMLInputElement | null = byId<HTMLInputElement>("searchInput");
-  if (planSelect) planSelect.value = state.plan;
-  if (searchInput) searchInput.value = state.search;
-
-  if (planSelect) {
-    planSelect.addEventListener("change", () => {
-      const params: URLSearchParams = new URLSearchParams(window.location.search);
-      params.delete("page");
-      const v: string = planSelect.value;
-      if (v) params.set("plan", v);
-      else params.delete("plan");
+export async function mountPage(ctx: PageContext): Promise<(() => void) | void> {
+  activeSignal = ctx.signal;
+  const admin = ctx.user;
+  if (!guardAdminUser(admin)) return;
+  const cleanupAdmin: () => void = initAdminPage(ctx.signal);
+  byId("adminRetryBtn")?.addEventListener("click", () => {
+    spaReload();
+  });
+  if (admin) {
+    const state: UsersState = readStateFromUrl();
+    const planSelect: HTMLSelectElement | null = byId<HTMLSelectElement>("planSelect");
+    const searchInput: HTMLInputElement | null = byId<HTMLInputElement>("searchInput");
+    if (planSelect) planSelect.value = state.plan;
+    if (searchInput) searchInput.value = state.search;
+  
+    if (planSelect) {
+      planSelect.addEventListener("change", () => {
+        const params: URLSearchParams = new URLSearchParams(window.location.search);
+        params.delete("page");
+        const v: string = planSelect.value;
+        if (v) params.set("plan", v);
+        else params.delete("plan");
+        const qs: string = params.toString();
+        window.history.pushState(null, "", qs ? `/admin/users?${qs}` : "/admin/users");
+        void loadUsers();
+      });
+    }
+  
+    byId<HTMLFormElement>("usersFilterForm")?.addEventListener("submit", (e: SubmitEvent) => {
+      e.preventDefault();
+      const params: URLSearchParams = new URLSearchParams();
+      const s: string = searchInput?.value.trim() ?? "";
+      const p: string = planSelect?.value ?? "";
+      if (s) params.set("search", s);
+      if (p) params.set("plan", p);
       const qs: string = params.toString();
       window.history.pushState(null, "", qs ? `/admin/users?${qs}` : "/admin/users");
       void loadUsers();
     });
+  
+    window.addEventListener("popstate", () => {
+      const s: UsersState = readStateFromUrl();
+      if (searchInput) searchInput.value = s.search;
+      if (planSelect) planSelect.value = s.plan;
+      void loadUsers();
+    });
+  
+    setVisibleById("adminLoading", false);
+    setVisibleById("adminContent", true);
+    await loadUsers();
   }
-
-  byId<HTMLFormElement>("usersFilterForm")?.addEventListener("submit", (e: SubmitEvent) => {
-    e.preventDefault();
-    const params: URLSearchParams = new URLSearchParams();
-    const s: string = searchInput?.value.trim() ?? "";
-    const p: string = planSelect?.value ?? "";
-    if (s) params.set("search", s);
-    if (p) params.set("plan", p);
-    const qs: string = params.toString();
-    window.history.pushState(null, "", qs ? `/admin/users?${qs}` : "/admin/users");
-    void loadUsers();
-  });
-
-  window.addEventListener("popstate", () => {
-    const s: UsersState = readStateFromUrl();
-    if (searchInput) searchInput.value = s.search;
-    if (planSelect) planSelect.value = s.plan;
-    void loadUsers();
-  });
-
-  setVisibleById("adminLoading", false);
-  setVisibleById("adminContent", true);
-  await loadUsers();
+  return cleanupAdmin;
 }
-
-byId("adminRetryBtn")?.addEventListener("click", () => {
-  window.location.reload();
-});

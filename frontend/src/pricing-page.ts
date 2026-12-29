@@ -6,9 +6,10 @@
  */
 
 import { byId, escapeHtml } from "./dom";
-import { loadPublicShell, setTextById, setVisibleById } from "./shell";
+import { initPricingPage } from "./account";
+import type { PageContext } from "./router";
+import { setTextById, setVisibleById } from "./shell";
 import type { UserPrivate } from "./types/api";
-import "./navbar";
 
 /** Formate une date ISO en JJ/MM/AAAA (format `%d/%m/%Y` de Jinja). */
 function formatDateFr(iso: string): string {
@@ -43,6 +44,7 @@ function applyPricingState(user: UserPrivate | null): void {
   setVisibleById("planFamilyBtn", plan !== "family");
 }
 
-const currentUser: UserPrivate | null = await loadPublicShell();
-await import("./app");
-applyPricingState(currentUser);
+export async function mountPage(ctx: PageContext): Promise<void> {
+  initPricingPage();
+  applyPricingState(ctx.user);
+}

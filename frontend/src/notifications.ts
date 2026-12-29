@@ -18,6 +18,7 @@ let sseNotif: EventSource | null = null;
 
 export function initNotifications(): void {
   if (!getAppConfig().isAuthenticated) return;
+  if (byId("notifBtn")) return; // déjà initialisé (session SPA)
 
   const navActions: HTMLElement | null = document.querySelector(".nav-actions");
   if (!navActions) return;
@@ -181,4 +182,15 @@ export function connectNotificationSSE(): void {
         setTimeout(connectNotificationSSE, 10000); // perte réseau
       });
   };
+}
+
+/** Déconnecte le flux SSE et retire la cloche de la navbar (déconnexion). */
+export function disconnectNotifications(): void {
+  if (sseNotif) {
+    sseNotif.close();
+    sseNotif = null;
+  }
+  notifCount = 0;
+  const btn: HTMLElement | null = byId("notifBtn");
+  btn?.parentElement?.remove();
 }

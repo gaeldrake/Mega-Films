@@ -1,18 +1,12 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Musique - Gasape films</title>
-    <link rel="stylesheet" href="/css/styles.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
-    <meta name="description" content="Gasape films - Films & Musique en Streaming">
-</head>
-<body data-csrf-token="" data-is-authenticated="false" data-is-premium="false" data-user-id="" data-stripe-key="">
-<!-- @include:site-nav -->
+/**
+ * Page SPA `music` : markup repris à l'identique de l'ancien
+ * `frontend/music.html`, logique dans `../music-page.ts` (chargée paresseusement).
+ */
 
-<section class="catalog-page">
+import { mountPage } from "../music-page";
+import type { PageContext } from "../router";
+
+const HTML = `<section class="catalog-page">
     <div class="container">
         <div class="section-header" style="text-align:left;">
             <h2><i class="fas fa-headphones" style="color:var(--accent)"></i> Musique</h2>
@@ -95,9 +89,10 @@
         <!-- Pagination -->
         <div style="display:none;justify-content:center;gap:8px;margin-top:48px;" id="musicPagination"></div>
     </div>
-</section>
+</section>`;
 
-<!-- @include:site-footer -->
-    <script type="module" src="/src/music-page.ts"></script>
-</body>
-</html>
+export async function mount(ctx: PageContext): Promise<(() => void) | void> {
+  document.title = 'Musique - Gasape films';
+  ctx.root.innerHTML = HTML;
+  return mountPage(ctx);
+}

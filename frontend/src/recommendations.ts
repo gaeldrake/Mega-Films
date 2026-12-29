@@ -9,12 +9,13 @@ import { spaNavigate } from "./nav";
 import { playTrack, trackCard } from "./music";
 import type { ForYouResponse, Movie, RecommendationReason } from "./types/api";
 
-export async function loadRecommendations(): Promise<void> {
+export async function loadRecommendations(signal?: AbortSignal): Promise<void> {
   const container: HTMLElement | null = byId("recommendationsSection");
   if (!container) return;
 
   try {
-    const data: ForYouResponse = await api.get<ForYouResponse>("/api/recommendations/for-you");
+    const data: ForYouResponse = await api.get<ForYouResponse>("/api/recommendations/for-you", signal);
+    if (signal?.aborted) return;
     renderRecommendations(container, data.data);
   } catch {
     /* ignore */

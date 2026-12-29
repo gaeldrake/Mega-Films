@@ -24,3 +24,10 @@ export function spaNavigate(path: string): void {
     window.location.assign(path);
   }
 }
+
+export const SPA_RELOAD_EVENT = "spa:reload";
+
+/** Remonte la page courante sans rechargement (équivalent SPA de location.reload). */
+export function spaReload(): void {
+  window.dispatchEvent(new Event(SPA_RELOAD_EVENT));
+}

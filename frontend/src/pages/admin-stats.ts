@@ -1,18 +1,15 @@
-<!DOCTYPE html>
-<html lang="fr" data-theme="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Statistiques — Gasape films</title>
-    <link rel="stylesheet" href="/css/styles.css">
-    <link rel="stylesheet" href="/admin-base.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
-</head>
-<body data-csrf-token="" data-is-authenticated="false" data-is-premium="false" data-user-id="" data-stripe-key="">
-<!-- @include:admin-open -->
+/**
+ * Page admin SPA `admin-stats` : contenu repris à l'identique de
+ * l'ancien `frontend/admin/stats.html`, enveloppé dans les partials admin d'origine
+ * (sidebar + topbar), logique dans `../admin-stats-page.ts`.
+ */
 
-<div id="adminLoading" style="text-align:center;padding:60px;color:var(--text-muted);">
+import { mountPage } from "../admin-stats-page";
+import adminClose from "../../partials/admin-close.html?raw";
+import adminOpen from "../../partials/admin-open.html?raw";
+import type { PageContext } from "../router";
+
+const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;padding:60px;color:var(--text-muted);">
     <i class="fas fa-spinner fa-spin" style="font-size:2rem;"></i>
     <p style="margin-top:12px;">Chargement...</p>
 </div>
@@ -121,9 +118,10 @@
     </table>
   </div>
 </div>
-</div>
+</div>${adminClose}`;
 
-<!-- @include:admin-close -->
-    <script type="module" src="/src/admin-stats-page.ts"></script>
-</body>
-</html>
+export async function mount(ctx: PageContext): Promise<(() => void) | void> {
+  document.title = 'Statistiques — Gasape films';
+  ctx.root.innerHTML = HTML;
+  return mountPage(ctx);
+}

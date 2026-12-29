@@ -2935,3 +2935,13 @@ video {
     max-width: 100vw;
   }
 }
+/* SPA : les pages admin masquent la chrome publique (navbar, pied de
+   page, mini-lecteur), rendue hors de #app dans le shell persistant. */
+body.spa-admin .navbar,
+body.spa-admin .footer,
+body.spa-admin .mini-player {
+  display: none !important;
+}
+body.spa-admin #app {
+  min-height: 100vh;
+}

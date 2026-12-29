@@ -6,6 +6,8 @@
 
 import { apiUrl, api, errorMessage, getCsrfToken } from "./api";
 import { byId } from "./dom";
+import { spaReload } from "./nav";
+import { refreshSession } from "./shell";
 import { showToast } from "./ui";
 import type {
   ChangePasswordResponse,
@@ -27,7 +29,7 @@ function inputValue(id: string): string {
   return el?.value ?? "";
 }
 
-async function uploadAvatar(input: HTMLInputElement): Promise<void> {
+async function uploadAvatar(input: HTMLInputElement, signal?: AbortSignal): Promise<void> {
   const file: File | undefined = input.files?.[0];
   if (!file) return;
   const formData: FormData = new FormData();
@@ -38,11 +40,14 @@ async function uploadAvatar(input: HTMLInputElement): Promise<void> {
       headers: { "X-CSRFToken": getCsrfToken() },
       body: formData,
       credentials: "include",
+      signal,
     });
     const data: UpdateProfileResponse = (await response.json()) as UpdateProfileResponse;
     if (response.ok) {
       showToast("Avatar mis à jour !", "success");
-      setTimeout(() => location.reload(), 1000);
+      setTimeout(() => {
+        if (!signal?.aborted) void refreshSession().then(() => spaReload());
+      }, 1000);
     } else {
       throw new Error(data.message);
     }
@@ -57,7 +62,7 @@ function confirmDeleteAccount(): void {
   }
 }
 
-export function initProfilePage(): void {
+export function initProfilePage(signal?: AbortSignal): void {
   document.querySelectorAll<HTMLElement>("[data-profile-tab]").forEach((btn: HTMLElement) => {
     btn.addEventListener("click", () => {
       showProfileTab(btn.dataset.profileTab ?? "", btn);
@@ -91,6 +96,7 @@ export function initProfilePage(): void {
           current_password: inputValue("currentPassword"),
           new_password: inputValue("newPassword"),
         },
+        signal,
       );
       showToast("✅ " + data.message, "success");
       passwordForm.reset();
@@ -101,7 +107,7 @@ export function initProfilePage(): void {
 
   const avatarInput: HTMLInputElement | null = byId<HTMLInputElement>("avatarUpload");
   avatarInput?.addEventListener("change", () => {
-    void uploadAvatar(avatarInput);
+    void uploadAvatar(avatarInput, signal);
   });
 
   byId("deleteAccountBtn")?.addEventListener("click", confirmDeleteAccount);
