@@ -223,6 +223,11 @@ def create_track():
         is_explicit=data.get('is_explicit', 'false') == 'true',
     )
 
+    # Tendance : même nom que le formulaire de la page admin, appliqué
+    # seulement si le champ est présent (compatibilité clients API).
+    if 'is_trending' in request.form:
+        track.is_trending = request.form.get('is_trending') in ('on', 'true', '1')
+
     if 'cover' in request.files:
         track.cover = save_file(request.files['cover'], 'covers', 'image', (400, 400))
 
@@ -236,3 +241,19 @@ def create_track():
         'status': 'success',
         'data': track.to_dict()
     }), 201
+
+
+@music_api.route('/tracks/<int:track_id>', methods=['DELETE'])
+@admin_required
+def delete_track(track_id):
+    """Supprime une piste (Admin).
+
+    Équivalent JSON du formulaire de suppression de la page admin
+    musique (qui pointait vers une route inexistante) : même
+    suppression de la ligne en base que ``admin_delete_movie``.
+    """
+    track = get_object_or_404(Track, track_id)
+    db.session.delete(track)
+    db.session.commit()
+
+    return jsonify({'status': 'success', 'message': 'Piste supprimée'}), 200

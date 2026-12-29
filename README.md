@@ -87,3 +87,56 @@ static/                 CSS / bundles JS générés (dist/) / uploads
 migrations/             Migrations Alembic
 tests/                  Tests pytest
 ```
+
+## Frontend Vite (multi-pages)
+
+Chaque page publique et admin existe en version statique dans
+`frontend/` (HTML + modules TypeScript dans `frontend/src/`), servie
+par Vite en développement et compilée dans `frontend/dist/` pour la
+production. Les templates Jinja d'origine sont toujours présents et
+fonctionnels (aucun n'a été supprimé) ; les emails restent en Jinja
+côté Flask.
+
+```bash
+npm run dev          # Vite sur http://localhost:5173 (proxy /api, /auth/api, /static → Flask :5000)
+npm run build:vite   # Build de production → frontend/dist/
+npm run preview      # Prévisualisation du build sur http://localhost:4173
+npm run check        # Vérification TypeScript (strict)
+npm run build        # Bundles esbuild historiques → static/dist/ (pages Jinja)
+```
+
+### URLs dynamiques et alias (développement + preview)
+
+Le plugin `frontend-pages` de `vite.config.mts` réécrit les URLs
+propres vers les fichiers statiques :
+
+| URL demandée              | Fichier servi           |
+|---------------------------|-------------------------|
+| `/`                       | `index.html`            |
+| `/movies`, `/music`, `/pricing`, `/profile` | `<page>.html` |
+| `/auth/login`             | `login.html`            |
+| `/auth/reset-password/<token>` | `reset-password.html` |
+| `/auth/verify/<token>`    | `verify-email.html`     |
+| `/movie/<slug>`           | `player.html`           |
+| `/admin`, `/admin/`       | `admin/dashboard.html`  |
+| `/admin/movies`, `/admin/movies/add` | `admin/movies.html`, `admin/add-movie.html` |
+| `/admin/music`, `/admin/music/add`   | `admin/music.html`, `admin/add-track.html`  |
+| `/admin/users`, `/admin/stats`, `/admin/settings` | `admin/<page>.html` |
+
+### Fallback en production
+
+Un hébergeur statique ou le reverse-proxy doit appliquer la même
+table de réécriture, car les fichiers générés s'appellent
+`player.html`, `login.html`, etc. Exemple nginx (avant le `try_files`
+général qui sert les assets) :
+
+```nginx
+location /movie/ { try_files /player.html =404; }
+location = /login { try_files /login.html =404; }
+# adaptations équivalentes pour /auth/reset-password/, /auth/verify/, /admin/*, /profile, /pricing…
+```
+
+Avec Flask derrière le même reverse-proxy, proxifier aussi
+`/api/`, `/auth/api/` et servez `frontend/dist/` en statique :
+aucun changement de code n'est requis côté backend (les pages Jinja
+restent joignables tant qu'on ne les retire pas des routes).

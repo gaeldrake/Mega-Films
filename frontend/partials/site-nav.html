@@ -1,0 +1,98 @@
+    <nav class="navbar" id="navbar">
+        <!-- ===== LEFT : Logo ===== -->
+        <div class="nav-left">
+            <a href="/" class="logo">
+                <i class="fas fa-play-circle"></i>
+                <span>Gasape<span class="accent">Films</span></span>
+            </a>
+        </div>
+
+        <!-- ===== OVERLAY MOBILE ===== -->
+        <div class="nav-overlay" id="navOverlay"></div>
+
+        <!-- ===== DRAWER (center sur desktop, panneau latéral sur mobile) ===== -->
+        <div class="nav-center" id="navMenu">
+            <!-- Header du drawer (mobile uniquement) -->
+            <div class="mobile-menu-header">
+                <a href="/" class="logo">
+                    <i class="fas fa-play-circle"></i>
+                    <span>Gasape<span class="accent">Films</span></span>
+                </a>
+                <button class="mobile-close" id="mobileClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Recherche dans le drawer (mobile uniquement) -->
+            <div class="mobile-menu-search">
+                <div class="search-box search-box-mobile">
+                    <input type="text" placeholder="Rechercher..." id="searchInputMobile" autocomplete="off">
+                    <button type="button"><i class="fas fa-search"></i></button>
+                </div>
+            </div>
+
+            <!-- Liens de navigation -->
+            <ul class="nav-links" id="navLinks">
+                <li>
+                    <a href="/" data-nav-link="home">
+                        <i class="fas fa-home mobile-icon"></i> Accueil
+                    </a>
+                </li>
+                <li>
+                    <a href="/movies" data-nav-link="movies">
+                        <i class="fas fa-film mobile-icon"></i> Films/Séries
+                    </a>
+                </li>
+                <li>
+                    <a href="/music" data-nav-link="music">
+                        <i class="fas fa-music mobile-icon"></i> Musique
+                    </a>
+                </li>
+            </ul>
+
+            <!-- Auth + actions dans le drawer (mobile uniquement) -->
+            <div class="mobile-menu-auth">
+                <a href="/profile" class="btn btn-outline btn-block" id="mobileProfileLink" style="display:none;">
+                    <i class="fas fa-user"></i> <span id="mobileUsername"></span>
+                </a>
+                <button class="btn btn-block btn-logout-mobile" id="logoutBtnMobile" style="display:none;">
+                    <i class="fas fa-sign-out-alt"></i> Déconnexion
+                </button>
+                <a href="/auth/login" class="btn btn-outline btn-block" id="mobileLoginLink">
+                    <i class="fas fa-sign-in-alt"></i> Connexion
+                </a>
+                <a href="/pricing" class="btn btn-primary btn-block" id="mobileSignupLink">
+                    <i class="fas fa-rocket"></i> S'inscrire
+                </a>
+            </div>
+        </div>
+
+        <!-- ===== RIGHT : Recherche + Auth + Hamburger (desktop) ===== -->
+        <div class="nav-right">
+            <div class="search-box desktop-only">
+                <input type="text" placeholder="Rechercher..." id="searchInput" autocomplete="off">
+                <button type="button"><i class="fas fa-search"></i></button>
+            </div>
+            <div class="search-results-dropdown" id="searchDropdown" style="display:none;"></div>
+
+            <div class="nav-actions">
+                <a href="/profile" class="btn btn-outline desktop-only" id="navProfileLink" style="display:none;">
+                    <i class="fas fa-user"></i> <span id="navUsername"></span>
+                </a>
+                <button class="btn btn-sm desktop-only" id="logoutBtn" style="display:none;background:none;border:1px solid var(--border);color:var(--text-muted);">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+                <a href="/auth/login" class="btn btn-outline desktop-only" id="navLoginLink">Connexion</a>
+                <a href="/pricing" class="btn btn-primary desktop-only" id="navSignupLink">S'inscrire</a>
+
+                <!-- Hamburger (visible uniquement sur mobile) -->
+                <button class="mobile-toggle" id="mobileToggle">
+                    <span class="hamburger" id="hamburger">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </span>
+                </button>
+            </div>
+        </div>
+    </nav>

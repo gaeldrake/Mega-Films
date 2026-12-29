@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon Profil - Gasape films</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+    <meta name="description" content="Gasape films - Films & Musique en Streaming">
+</head>
+<body data-csrf-token="" data-is-authenticated="false" data-is-premium="false" data-user-id="" data-stripe-key="">
+<!-- @include:site-nav -->
+
+<section class="catalog-page">
+    <div class="container" style="max-width:900px;">
+        <!-- Loading -->
+        <div style="text-align:center;padding:80px 20px;" id="profileLoading">
+            <i class="fas fa-spinner fa-spin" style="font-size:3rem;color:var(--text-muted);margin-bottom:16px;"></i>
+            <h3 style="color:var(--text-secondary);">Chargement...</h3>
+            <p style="color:var(--text-muted);">Récupération de votre profil.</p>
+        </div>
+
+        <!-- Error -->
+        <div style="text-align:center;padding:80px 20px;display:none;" id="profileError">
+            <i class="fas fa-exclamation-circle" style="font-size:3rem;color:var(--text-muted);margin-bottom:16px;"></i>
+            <h3 style="color:var(--text-secondary);">Erreur de chargement</h3>
+            <p style="color:var(--text-muted);" id="profileErrorMessage">Impossible de charger votre profil.</p>
+            <button type="button" class="btn btn-outline" style="margin-top:16px;" id="profileRetryBtn">Réessayer</button>
+        </div>
+
+        <div id="profileContent" style="display:none;">
+        <!-- Profile Header -->
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:40px;margin-bottom:32px;">
+            <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
+                <div style="position:relative;">
+                    <div style="width:100px;height:100px;border-radius:50%;overflow:hidden;border:3px solid var(--primary);">
+                        <img src="" style="width:100%;height:100%;object-fit:cover;" id="profileAvatarImg">
+                    </div>
+                    <label for="avatarUpload" style="position:absolute;bottom:0;right:0;width:32px;height:32px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid var(--bg-card);">
+                        <i class="fas fa-camera" style="font-size:0.7rem;color:white;"></i>
+                    </label>
+                    <input type="file" id="avatarUpload" accept="image/*" style="display:none;">
+                </div>
+                <div style="flex:1;">
+                    <h2 id="profileUsername"></h2>
+                    <p style="color:var(--text-muted);" id="profileEmail"></p>
+                    <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap;">
+                        <span class="badge badge-free" style="font-size:0.8rem;padding:6px 16px;" id="profilePlanBadge">Plan Gratuit</span>
+                        <span style="color:var(--text-muted);font-size:0.85rem;">
+                            <i class="fas fa-calendar"></i> <span id="profileMemberSince"></span>
+                        </span>
+                    </div>
+                </div>
+                <a href="/pricing" class="btn btn-primary btn-sm" id="profileUpgradeLink"><i class="fas fa-crown"></i> Passer Premium</a>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs" style="margin-bottom:32px;">
+            <button class="tab active" data-profile-tab="watchlist"><i class="fas fa-bookmark"></i> <span id="tabCountWatchlist">Ma Liste (0)</span></button>
+            <button class="tab" data-profile-tab="history"><i class="fas fa-history"></i> <span id="tabCountHistory">Historique (0)</span></button>
+            <button class="tab" data-profile-tab="payments"><i class="fas fa-credit-card"></i> <span id="tabCountPayments">Paiements (0)</span></button>
+            <button class="tab" data-profile-tab="settings"><i class="fas fa-cog"></i> Paramètres</button>
+        </div>
+
+        <!-- Watchlist -->
+        <div id="tab-watchlist" class="profile-tab">
+            <h3 style="margin-bottom:20px;"><i class="fas fa-bookmark" style="color:var(--primary);margin-right:8px;"></i> Ma Liste</h3>
+            <div id="watchlistContent"></div>
+        </div>
+
+        <!-- History -->
+        <div id="tab-history" class="profile-tab" style="display:none;">
+            <h3 style="margin-bottom:20px;"><i class="fas fa-history" style="color:var(--accent);margin-right:8px;"></i> Historique</h3>
+            <div id="historyContent"></div>
+        </div>
+
+        <!-- Payments -->
+        <div id="tab-payments" class="profile-tab" style="display:none;">
+            <h3 style="margin-bottom:20px;"><i class="fas fa-credit-card" style="color:var(--warning);margin-right:8px;"></i> Paiements</h3>
+            <div id="paymentsContent"></div>
+        </div>
+
+        <!-- Settings -->
+        <div id="tab-settings" class="profile-tab" style="display:none;">
+            <h3 style="margin-bottom:20px;"><i class="fas fa-cog" style="color:var(--text-secondary);margin-right:8px;"></i> Paramètres</h3>
+
+            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:32px;margin-bottom:24px;">
+                <h4 style="margin-bottom:20px;">Informations personnelles</h4>
+                <form id="profileForm">
+                    <div class="form-group">
+                        <label>Nom d'utilisateur</label>
+                        <input type="text" class="form-input" id="editUsername" value="">
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" class="form-input" id="editEmail" value="">
+                    </div>
+                    <div class="form-group">
+                        <label>Bio</label>
+                        <textarea class="form-input" id="editBio" rows="3" style="resize:vertical;"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-save"></i> Sauvegarder</button>
+                </form>
+            </div>
+
+            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:32px;margin-bottom:24px;">
+                <h4 style="margin-bottom:20px;">Changer le mot de passe</h4>
+                <form id="passwordForm">
+                    <div class="form-group">
+                        <label>Mot de passe actuel</label>
+                        <input type="password" class="form-input" id="currentPassword" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nouveau mot de passe</label>
+                        <input type="password" class="form-input" id="newPassword" required minlength="8">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-lock"></i> Changer</button>
+                </form>
+            </div>
+
+            <div style="background:var(--bg-card);border:1px solid rgba(255,107,107,0.3);border-radius:var(--radius-lg);padding:32px;">
+                <h4 style="color:var(--danger);margin-bottom:12px;"><i class="fas fa-exclamation-triangle"></i> Zone de danger</h4>
+                <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:16px;">La suppression de votre compte est irréversible.</p>
+                <button class="btn btn-danger btn-sm" id="deleteAccountBtn">
+                    <i class="fas fa-trash"></i> Supprimer mon compte
+                </button>
+            </div>
+        </div>
+        </div>
+    </div>
+</section>
+
+<!-- @include:site-footer -->
+    <script type="module" src="/src/profile-page.ts"></script>
+</body>
+</html>

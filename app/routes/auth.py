@@ -197,6 +197,25 @@ def api_reset_password():
     return jsonify({'status': 'success', 'message': message}), 200
 
 
+@auth_bp.route('/api/verify', methods=['POST'])
+def api_verify_email():
+    """API: Vérification de l'email via jeton (JSON).
+
+    Même logique que la route lien ``/auth/verify/<token>`` ci-dessous
+    (``AuthService.verify_email``), sans flash ni redirection — pour la
+    future page frontend qui consommera le lien de l'e-mail de bienvenue.
+    """
+    data = request.get_json(silent=True) or {}
+    token = data.get('token', '')
+
+    success, message = AuthService.verify_email(token)
+
+    if not success:
+        return jsonify({'status': 'error', 'message': message}), 400
+
+    return jsonify({'status': 'success', 'message': message}), 200
+
+
 @auth_bp.route('/verify/<token>')
 def verify_email(token):
     """Vérification de l'email via lien."""

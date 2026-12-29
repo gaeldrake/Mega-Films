@@ -43,6 +43,7 @@ def create_app(config_name='development'):
 
     _init_extensions(app)
     _register_blueprints(app)
+    _register_csrf_cookie_enforcement(app)
     _setup_jwt(app)
     _setup_logging(app)
     _create_directories(app)
@@ -96,6 +97,8 @@ def _register_blueprints(app):
     from .routes.api_notifications import notifications_api
     from .routes.api_recommendations import recommendations_api
     from .routes.api_chat import chat_api
+    from .routes.api_admin import admin_api
+    from .routes.api_public import public_api
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp, url_prefix='/auth')
@@ -109,12 +112,75 @@ def _register_blueprints(app):
     app.register_blueprint(notifications_api, url_prefix='/api/notifications')
     app.register_blueprint(recommendations_api, url_prefix='/api/recommendations')
     app.register_blueprint(chat_api, url_prefix='/api/chat')
+    app.register_blueprint(admin_api, url_prefix='/api/admin')
+    app.register_blueprint(public_api, url_prefix='/api')
 
+    # La protection CSRF automatique de Flask-WTF est désactivée partout :
+    # l'exigence est appliquée de façon conditionnelle par
+    # _register_csrf_cookie_enforcement (jeton exigé uniquement pour les
+    # écritures authentifiées par cookie, pas pour le Bearer seul).
     from .extensions import csrf
-    for bp in [movies_api, music_api, users_api, subscriptions_api,
-               search_api, streaming_api, notifications_api,
-               recommendations_api, chat_api]:
+    for bp in [main_bp, auth_bp, movies_api, music_api, users_api,
+               subscriptions_api, search_api, streaming_api, admin_bp,
+               notifications_api, recommendations_api, chat_api,
+               admin_api, public_api]:
         csrf.exempt(bp)
+
+
+def _register_csrf_cookie_enforcement(app):
+    """Exige le jeton CSRF sur toute écriture faite avec un cookie.
+
+    Règle (le webhook Stripe est la seule exception, il est signé) :
+    - méthode sûre (GET/HEAD/OPTIONS) : jamais exigé ;
+    - écriture sans cookie d'authentification (Bearer seul, ou aucun
+      cookie) : jamais exigé — un jeton Bearer n'est pas ambiant, donc
+      pas exposé au CSRF ;
+    - écriture avec cookie de session ou cookie JWT (access/refresh) :
+      jeton exigé, en en-tête ``X-CSRFToken`` (ou ``X-CSRF-Token``) ou
+      en champ de formulaire ``csrf_token``. Le jeton s'obtient via
+      ``GET /api/csrf`` (ou le rendu des pages actuelles).
+
+    Désactivable via ``WTF_CSRF_ENABLED=False`` (utilisé par les tests
+    existants, qui ne lisent pas de jeton).
+    """
+    from flask import request, jsonify
+    from flask_wtf.csrf import validate_csrf, CSRFError
+    from wtforms.validators import ValidationError
+
+    safe_methods = {'GET', 'HEAD', 'OPTIONS'}
+
+    @app.before_request
+    def enforce_csrf_for_cookie_writes():
+        if request.method in safe_methods:
+            return None
+        if not app.config.get('WTF_CSRF_ENABLED', True):
+            return None
+        # Seule exception : le webhook Stripe (authentifié par signature)
+        if request.path.rstrip('/') == '/api/subscriptions/webhook':
+            return None
+
+        cookie_names = {
+            app.config.get('SESSION_COOKIE_NAME', 'session'),
+            app.config.get('JWT_ACCESS_COOKIE_NAME', 'access_token'),
+            app.config.get('JWT_REFRESH_COOKIE_NAME', 'refresh_token'),
+        }
+        if cookie_names.isdisjoint(request.cookies):
+            return None
+
+        token = (
+            request.headers.get('X-CSRFToken')
+            or request.headers.get('X-CSRF-Token')
+            or request.form.get('csrf_token')
+        )
+        try:
+            validate_csrf(token)
+        except (CSRFError, ValidationError):
+            return jsonify({
+                'status': 'error',
+                'message': 'Jeton CSRF manquant ou invalide.',
+            }), 400
+
+        return None
 
 
 def _setup_jwt(app):

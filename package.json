@@ -6,10 +6,14 @@
   "scripts": {
     "check": "tsc --noEmit",
     "build": "esbuild frontend/src/app.ts frontend/src/navbar.ts frontend/src/admin.ts --bundle --platform=browser --format=iife --target=es2020 --outdir=static/dist",
-    "watch": "esbuild frontend/src/app.ts frontend/src/navbar.ts frontend/src/admin.ts --bundle --platform=browser --format=iife --target=es2020 --outdir=static/dist --watch=forever"
+    "watch": "esbuild frontend/src/app.ts frontend/src/navbar.ts frontend/src/admin.ts --bundle --platform=browser --format=iife --target=es2020 --outdir=static/dist --watch=forever",
+    "dev": "vite",
+    "preview": "vite preview",
+    "build:vite": "vite build"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   }
 }

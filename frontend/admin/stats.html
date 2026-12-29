@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistiques — Gasape films</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="stylesheet" href="/admin-base.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+</head>
+<body data-csrf-token="" data-is-authenticated="false" data-is-premium="false" data-user-id="" data-stripe-key="">
+<!-- @include:admin-open -->
+
+<div id="adminLoading" style="text-align:center;padding:60px;color:var(--text-muted);">
+    <i class="fas fa-spinner fa-spin" style="font-size:2rem;"></i>
+    <p style="margin-top:12px;">Chargement...</p>
+</div>
+
+<div id="adminError" style="display:none;text-align:center;padding:60px;color:var(--text-muted);">
+    <i class="fas fa-exclamation-circle" style="font-size:2rem;"></i>
+    <p style="margin-top:12px;" id="adminErrorMessage">Impossible de charger les données.</p>
+    <button type="button" class="btn btn-outline btn-sm" style="margin-top:12px;" id="adminRetryBtn">Réessayer</button>
+</div>
+
+<div id="adminContent" style="display:none;">
+<div class="page-header">
+  <div class="page-title">
+    <h1>Statistiques</h1>
+    <p>Vue d'ensemble des performances de la plateforme</p>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="stats-grid">
+  <div class="stat-card blue">
+    <div class="stat-icon blue"><i class="fas fa-eye"></i></div>
+    <div class="stat-info">
+      <div class="stat-number blue" id="kpiTotalViews">0</div>
+      <div class="stat-label">Vues totales</div>
+    </div>
+  </div>
+  <div class="stat-card teal">
+    <div class="stat-icon teal"><i class="fas fa-headphones"></i></div>
+    <div class="stat-info">
+      <div class="stat-number teal" id="kpiTotalPlays">0</div>
+      <div class="stat-label">Écoutes musicales</div>
+    </div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-icon orange"><i class="fas fa-user-plus"></i></div>
+    <div class="stat-info">
+      <div class="stat-number orange" id="kpiNewUsers">0</div>
+      <div class="stat-label">Nouveaux (30 jours)</div>
+    </div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-icon red"><i class="fas fa-euro-sign"></i></div>
+    <div class="stat-info">
+      <div class="stat-number red" id="kpiRevenue">0€</div>
+      <div class="stat-label">Revenus estimés</div>
+    </div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-bottom:20px;">
+
+  <!-- Activité journalière simulée -->
+  <div class="chart-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <h3><i class="fas fa-chart-bar" style="color:var(--primary-light);margin-right:8px;"></i>Activité (30 jours)</h3>
+      <div style="display:flex;gap:16px;font-size:0.78rem;">
+        <span><span style="width:10px;height:3px;background:var(--primary);border-radius:2px;display:inline-block;vertical-align:middle;margin-right:4px;"></span>Vues</span>
+        <span><span style="width:10px;height:3px;background:var(--accent);border-radius:2px;display:inline-block;vertical-align:middle;margin-right:4px;"></span>Écoutes</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:flex-end;gap:4px;height:120px;" id="actChart"></div>
+    <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:0.7rem;color:var(--text-muted);">
+      <span>J-30</span><span>J-20</span><span>J-10</span><span>Aujourd'hui</span>
+    </div>
+  </div>
+
+  <!-- Répartition plans -->
+  <div class="chart-card">
+    <h3 style="margin-bottom:20px;"><i class="fas fa-users" style="color:var(--warning);margin-right:8px;"></i>Répartition utilisateurs</h3>
+    <div id="planDistribution"></div>
+
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div style="text-align:center;">
+        <div style="font-size:1.4rem;font-weight:800;font-family:var(--font-display);color:var(--primary-light);" id="sideMovies">0</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">Films</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:1.4rem;font-weight:800;font-family:var(--font-display);color:var(--accent);" id="sideTracks">0</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">Pistes</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Top Content -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+  <div class="table-card">
+    <div class="table-header">
+      <h3><i class="fas fa-fire" style="color:var(--danger);margin-right:8px;"></i>Top 10 Films</h3>
+    </div>
+    <table class="admin-table">
+      <thead><tr><th>#</th><th>Film</th><th>Vues</th><th>Note</th></tr></thead>
+      <tbody id="topMoviesBody"></tbody>
+    </table>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header">
+      <h3><i class="fas fa-music" style="color:var(--accent);margin-right:8px;"></i>Top 10 Pistes</h3>
+    </div>
+    <table class="admin-table">
+      <thead><tr><th>#</th><th>Piste</th><th>Écoutes</th><th>Accès</th></tr></thead>
+      <tbody id="topTracksBody"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- @include:admin-close -->
+    <script type="module" src="/src/admin-stats-page.ts"></script>
+</body>
+</html>
