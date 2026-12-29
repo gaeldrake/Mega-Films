@@ -4,7 +4,7 @@
  * progression de lecture et sélecteur de qualité.
  */
 
-import { api, errorMessage, getCsrfToken } from "./api";
+import { apiUrl, api, errorMessage, getCsrfToken } from "./api";
 import { byId, getAppConfig } from "./dom";
 import { showPremiumModal, showToast } from "./ui";
 import type { ReviewPostResponse, WatchlistToggleResponse } from "./types/api";
@@ -173,7 +173,7 @@ export function initPlayerPage(): void {
         const progress: number = (video.currentTime / video.duration) * 100;
         if (progress - lastReport >= 5) {
           lastReport = progress;
-          void fetch(`/api/movies/${movieId}/progress`, {
+          void fetch(apiUrl(`/api/movies/${movieId}/progress`), {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
             body: JSON.stringify({ progress }),

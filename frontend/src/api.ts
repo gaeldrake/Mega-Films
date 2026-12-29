@@ -3,9 +3,22 @@
  *
  * Reprend le comportement de l'ancien objet global `API` de app.js :
  * en-tête `X-CSRFToken` (lu dans `data-csrf-token` sur <body>, injecté par
- * Jinja), `credentials: "same-origin"`, corps JSON, et erreur levée avec
+ * Jinja), `credentials: "include"` (backend sur un autre domaine), corps JSON, et erreur levée avec
  * le `message` renvoyé par le serveur (ou « Erreur serveur »).
  */
+
+/**
+ * Base du backend, lue depuis `VITE_API_URL` (jamais codée en dur).
+ * Vide = même origine (développement derrière le proxy Vite).
+ */
+export const API_BASE: string = (
+  import.meta.env.VITE_API_URL as string | undefined ?? ""
+).replace(/\/+$/, "");
+
+/** Préfixe un chemin (`/api/...`, `/auth/api/...`, `/static/...`) par la base backend. */
+export function apiUrl(path: string): string {
+  return `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`;
+}
 
 export interface ApiRequestOptions {
   method?: string;
@@ -32,11 +45,11 @@ async function request<T>(url: string, options: ApiRequestOptions = {}): Promise
       "X-CSRFToken": getCsrfToken(),
       ...(options.headers ?? {}),
     },
-    credentials: "same-origin",
+    credentials: "include",
   };
 
   try {
-    const response: Response = await fetch(url, init);
+    const response: Response = await fetch(apiUrl(url), init);
     const data: unknown = await response.json();
     if (!response.ok) {
       const message =

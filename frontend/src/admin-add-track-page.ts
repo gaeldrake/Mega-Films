@@ -6,7 +6,7 @@
  */
 
 import "./admin";
-import { api, errorMessage, getCsrfToken } from "./api";
+import { apiUrl, api, errorMessage, getCsrfToken } from "./api";
 import { byId } from "./dom";
 import { loadAdminShell, setTextById, setVisibleById } from "./shell";
 import type { Artist, ArtistsResponse } from "./types/api";
@@ -64,11 +64,11 @@ async function submitTrack(): Promise<void> {
   if (cover) formData.append("cover", cover);
 
   try {
-    const resp: Response = await fetch("/api/music/tracks", {
+    const resp: Response = await fetch(apiUrl("/api/music/tracks"), {
       method: "POST",
       headers: { "X-CSRFToken": getCsrfToken() },
       body: formData,
-      credentials: "same-origin",
+      credentials: "include",
     });
     const data: { status?: string; message?: string } = (await resp.json()) as {
       status?: string;

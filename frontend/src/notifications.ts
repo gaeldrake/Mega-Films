@@ -3,7 +3,7 @@
  * liste déroulante et flux SSE (`/api/notifications/stream`).
  */
 
-import { api } from "./api";
+import { apiUrl, api } from "./api";
 import { byId, escapeHtml, getAppConfig, safeUrl } from "./dom";
 import { showToast } from "./ui";
 import type {
@@ -143,7 +143,7 @@ async function markAllRead(): Promise<void> {
 export function connectNotificationSSE(): void {
   if (sseNotif) sseNotif.close();
 
-  const evtSource: EventSource = new EventSource("/api/notifications/stream");
+  const evtSource: EventSource = new EventSource(apiUrl("/api/notifications/stream"), { withCredentials: true });
   sseNotif = evtSource;
 
   evtSource.onmessage = (e: MessageEvent<string>) => {
@@ -172,7 +172,7 @@ export function connectNotificationSSE(): void {
     evtSource.close();
     sseNotif = null;
     // Vérifier si la session est encore valide avant de reconnecter
-    fetch("/api/notifications/", { credentials: "same-origin" })
+    fetch(apiUrl("/api/notifications/"), { credentials: "include" })
       .then((r: Response) => {
         if (r.ok) setTimeout(connectNotificationSSE, 5000); // réseau temporaire
         // 401/403 → pas de reconnexion

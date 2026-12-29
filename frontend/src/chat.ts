@@ -3,7 +3,7 @@
  * envoi de messages et compteur de spectateurs.
  */
 
-import { api, errorMessage } from "./api";
+import { apiUrl, api, errorMessage } from "./api";
 import { byId, escapeHtml, getAppConfig } from "./dom";
 import { showToast } from "./ui";
 import type { ChatMessage, ChatSendResponse, ChatStreamEvent, ChatViewersResponse } from "./types/api";
@@ -54,7 +54,7 @@ export function getCurrentRoomId(): string | null {
 function connectChatSSE(roomId: string): void {
   if (sseChat) sseChat.close();
 
-  const evtSource: EventSource = new EventSource(`/api/chat/stream/${roomId}`);
+  const evtSource: EventSource = new EventSource(apiUrl(`/api/chat/stream/${roomId}`), { withCredentials: true });
   sseChat = evtSource;
 
   evtSource.onmessage = (e: MessageEvent<string>) => {

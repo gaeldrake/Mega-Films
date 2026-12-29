@@ -3,7 +3,7 @@
  * (`GET /api/recommendations/for-you`) et rendu des cartes films/pistes.
  */
 
-import { api } from "./api";
+import { API_BASE, api } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
 import { playTrack, trackCard } from "./music";
 import type { ForYouResponse, Movie, RecommendationReason } from "./types/api";
@@ -66,7 +66,12 @@ function renderRecommendations(container: HTMLElement, data: ForYouResponse["dat
 
 /** Carte film des recommandations — format historique de app.js. */
 export function movieCard(m: Movie): string {
-  const poster: string = safeUrl(m.poster || `https://picsum.photos/seed/${encodeURIComponent(m.id)}/400/600`);
+  const rawPoster: string = m.poster ?? "";
+  const poster: string = safeUrl(
+    rawPoster.startsWith("uploads/")
+      ? `${API_BASE}/static/${rawPoster}`
+      : rawPoster || `https://picsum.photos/seed/${encodeURIComponent(m.id)}/400/600`,
+  );
   return `
     <div class="movie-card" data-movie-slug="${escapeHtml(m.slug || "")}">
       <div class="movie-poster">

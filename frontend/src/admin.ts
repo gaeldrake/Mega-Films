@@ -6,7 +6,7 @@
  * d'administration (add_movie, add_track, settings, users).
  */
 
-import { getCsrfToken } from "./api";
+import { apiUrl, getCsrfToken } from "./api";
 import { byId } from "./dom";
 
 type AdminToastType = "success" | "error" | "warning" | "info";
@@ -58,10 +58,10 @@ function toggleSidebar(): void {
 
 async function adminLogout(): Promise<void> {
   try {
-    await fetch("/auth/api/logout", {
+    await fetch(apiUrl("/auth/api/logout"), {
       method: "POST",
       headers: { "X-CSRFToken": getCsrfToken(), "Content-Type": "application/json" },
-      credentials: "same-origin",
+      credentials: "include",
     });
     window.location.href = "/auth/login";
   } catch {
@@ -243,10 +243,10 @@ function togglePlanMenu(id: string): void {
 async function changePlan(userId: string, plan: string): Promise<void> {
   hideAllPlanMenus();
   try {
-    const r: Response = await fetch(`/admin/users/${userId}/change-plan`, {
+    const r: Response = await fetch(apiUrl(`/admin/users/${userId}/change-plan`), {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
-      credentials: "same-origin",
+      credentials: "include",
       body: JSON.stringify({ plan }),
     });
     if (r.ok) {
@@ -287,7 +287,7 @@ function bindPlanMenus(): void {
 // ---------------------------------------------------------------- compteur sidebar
 
 function loadSidebarPremiumCount(): void {
-  fetch("/api/users/count", { credentials: "same-origin" })
+  fetch(apiUrl("/api/users/count"), { credentials: "include" })
     .then((r: Response) => (r.ok ? r.json() : null) as Promise<unknown>)
     .then((d: unknown) => {
       if (typeof d === "object" && d !== null && "premium_count" in d) {

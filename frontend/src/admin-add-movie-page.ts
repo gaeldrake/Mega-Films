@@ -6,7 +6,7 @@
  */
 
 import "./admin";
-import { api, errorMessage, getCsrfToken } from "./api";
+import { apiUrl, api, errorMessage, getCsrfToken } from "./api";
 import { byId, escapeHtml } from "./dom";
 import { loadAdminShell, setTextById, setVisibleById } from "./shell";
 import type { Genre, GenresResponse } from "./types/api";
@@ -88,11 +88,11 @@ async function submitMovie(form: HTMLFormElement): Promise<void> {
   if (poster) formData.append("poster", poster);
 
   try {
-    const resp: Response = await fetch("/api/movies/", {
+    const resp: Response = await fetch(apiUrl("/api/movies/"), {
       method: "POST",
       headers: { "X-CSRFToken": getCsrfToken() },
       body: formData,
-      credentials: "same-origin",
+      credentials: "include",
     });
     const data: { status?: string; message?: string } = (await resp.json()) as {
       status?: string;

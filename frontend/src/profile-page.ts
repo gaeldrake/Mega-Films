@@ -5,7 +5,7 @@
  * Visiteur → redirection vers /auth/login (comme @login_required).
  */
 
-import { api, errorMessage } from "./api";
+import { API_BASE, api, errorMessage } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
 import { bindMovieCards } from "./recommendations";
 import { loadShellConfig, requireUser, setTextById, setVisibleById } from "./shell";
@@ -54,14 +54,14 @@ function capitalize(text: string): string {
 function posterUrl(raw: string | null, id: number): string {
   const value: string = raw?.trim() ?? "";
   if (!value) return `https://picsum.photos/seed/${id}/400/600`;
-  return safeUrl(value.startsWith("uploads/") ? `/static/${value}` : value);
+  return safeUrl(value.startsWith("uploads/") ? `${API_BASE}/static/${value}` : value);
 }
 
 function avatarUrl(user: UserPrivate): string {
   const avatar: string = user.avatar?.trim() ?? "";
   if (avatar && avatar !== "default_avatar.png") {
     return safeUrl(
-      avatar.startsWith("/") || /^https?:\/\//i.test(avatar) ? avatar : `/static/${avatar}`,
+      avatar.startsWith("/") || /^https?:\/\//i.test(avatar) ? avatar : `${API_BASE}/static/${avatar}`,
     );
   }
   return `https://ui-avatars.com/api/?name=${encodeURIComponent(user.username)}&background=6C5CE7&color=fff&size=200`;

@@ -6,7 +6,7 @@
  */
 
 import "./admin";
-import { api, errorMessage, getCsrfToken } from "./api";
+import { API_BASE, apiUrl, api, errorMessage, getCsrfToken } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
 import { loadAdminShell, setTextById, setVisibleById } from "./shell";
 import type { AdminMoviesResponse, AdminPagination, MovieDetail } from "./types/api";
@@ -17,7 +17,7 @@ type AdminMovie = MovieDetail & { is_published: boolean };
 function posterUrl(raw: string | null, id: number): string {
   const value: string = raw?.trim() ?? "";
   if (!value) return `https://picsum.photos/seed/${id}/80/120`;
-  return safeUrl(value.startsWith("uploads/") ? `/static/${value}` : value);
+  return safeUrl(value.startsWith("uploads/") ? `${API_BASE}/static/${value}` : value);
 }
 
 function movieRow(movie: AdminMovie): string {
@@ -164,10 +164,10 @@ async function loadMovies(): Promise<void> {
 
 async function toggleFeatured(movieId: string, btn: HTMLButtonElement): Promise<void> {
   try {
-    const resp: Response = await fetch(`/admin/movies/${movieId}/toggle-featured`, {
+    const resp: Response = await fetch(apiUrl(`/admin/movies/${movieId}/toggle-featured`), {
       method: "POST",
       headers: { "X-CSRFToken": getCsrfToken() },
-      credentials: "same-origin",
+      credentials: "include",
     });
     if (!resp.ok) throw new Error("Erreur serveur");
     const data: { status: string; is_featured: boolean } =

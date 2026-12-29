@@ -3,7 +3,7 @@
  * et interactions de la page /music (lignes de pistes, cartes artistes).
  */
 
-import { api, errorMessage } from "./api";
+import { API_BASE, api, apiUrl, errorMessage } from "./api";
 import { byId, escapeHtml, getAppConfig, safeUrl } from "./dom";
 import { showPremiumModal, showToast } from "./ui";
 import type { DownloadTrackResponse, PlayTrackResponse, Track } from "./types/api";
@@ -94,6 +94,14 @@ export function initMiniPlayer(): void {
   }, 1000);
 }
 
+/** Résout une URL média backend (relative `uploads/...` ou `/api/...`) vers l'origine API. */
+function resolveMediaUrl(raw: string): string {
+  if (!raw) return "";
+  if (raw.startsWith("uploads/")) return `${API_BASE}/static/${raw}`;
+  if (raw.startsWith("/")) return apiUrl(raw);
+  return raw;
+}
+
 function updateMiniPlayer(): void {
   const player: HTMLElement | null = byId("miniPlayer");
   if (!player || !currentTrack) return;
@@ -136,7 +144,7 @@ function bindDownloadBtn(btn: HTMLElement): void {
       );
       showToast("📥 Téléchargement en cours...", "success");
       const a: HTMLAnchorElement = document.createElement("a");
-      a.href = data.download_url;
+      a.href = resolveMediaUrl(data.download_url);
       a.download = data.filename;
       a.click();
     } catch (error) {

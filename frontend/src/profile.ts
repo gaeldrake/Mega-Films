@@ -4,7 +4,7 @@
  * (script inline historique de profile.html).
  */
 
-import { api, errorMessage, getCsrfToken } from "./api";
+import { apiUrl, api, errorMessage, getCsrfToken } from "./api";
 import { byId } from "./dom";
 import { showToast } from "./ui";
 import type {
@@ -33,11 +33,11 @@ async function uploadAvatar(input: HTMLInputElement): Promise<void> {
   const formData: FormData = new FormData();
   formData.append("avatar", file);
   try {
-    const response: Response = await fetch("/api/users/profile", {
+    const response: Response = await fetch(apiUrl("/api/users/profile"), {
       method: "PUT",
       headers: { "X-CSRFToken": getCsrfToken() },
       body: formData,
-      credentials: "same-origin",
+      credentials: "include",
     });
     const data: UpdateProfileResponse = (await response.json()) as UpdateProfileResponse;
     if (response.ok) {
