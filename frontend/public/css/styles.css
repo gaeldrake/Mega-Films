@@ -2506,6 +2506,179 @@ video {
 }
 
 /* ============================================================
+   RANGÉES HORIZONTALES (accueil) — rails, flèches, survol retardé
+   ============================================================ */
+.rail-section { padding: var(--space-40) 0; }
+
+.rail-head { margin-bottom: var(--space-8); }
+
+.rail-arrows {
+  display: flex;
+  gap: var(--space-8);
+  flex-shrink: 0;
+}
+
+.rail-arrow {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-elevated);
+  border: var(--border-width) solid var(--border);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.rail-arrow:hover:not(:disabled) {
+  background: var(--bg-card);
+  border-color: var(--primary);
+  color: var(--primary-light);
+}
+
+.rail-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Espace de peinture pour la carte agrandie au survol, sans décaler
+   la mise en page (padding compensé par des marges négatives). */
+.rail-track {
+  padding: var(--space-40) var(--space-24);
+  margin: calc(-1 * var(--space-40)) calc(-1 * var(--space-24));
+}
+
+.rail-track .movie-card,
+.rail-track .top10-card {
+  transition: transform 0.3s ease;
+}
+
+@media (hover: hover) {
+  .rail-track .movie-card:hover,
+  .rail-track .top10-card:hover {
+    transform: scale(1.22);
+    transition-delay: 0.45s;
+    position: relative;
+    z-index: 6;
+  }
+
+  .rail-track .movie-card:hover .card-actions,
+  .rail-track .top10-card:hover .card-actions {
+    opacity: 1;
+    pointer-events: auto;
+    transition-delay: 0.45s;
+  }
+}
+
+.card-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-28) var(--space-10) var(--space-10);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.88), transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+  z-index: 3;
+}
+
+.card-act {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(16, 24, 20, 0.88);
+  border: var(--border-width) solid rgba(255, 255, 255, 0.4);
+  color: #fff;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  text-decoration: none;
+  transition: var(--transition);
+}
+
+.card-act:hover {
+  border-color: var(--primary-light);
+  color: var(--primary-light);
+  transform: scale(1.1);
+}
+
+.card-act-play {
+  background: var(--gradient-primary);
+  border-color: transparent;
+  color: #04150d;
+}
+
+.card-act-play:hover { color: #04150d; }
+
+.card-act-list.is-in-list,
+.card-act-like.is-liked {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #04150d;
+}
+
+.card-act-info { margin-left: auto; }
+
+.card-progress {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  margin-top: var(--space-8);
+}
+
+.card-progress span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+}
+
+.top10-card {
+  display: flex;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.top10-rank {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 7.2rem;
+  line-height: 0.78;
+  color: transparent;
+  -webkit-text-stroke: 3px var(--primary-light);
+  margin-right: calc(-1 * var(--space-20));
+  padding-left: var(--space-4);
+  user-select: none;
+}
+
+.top10-card .movie-card { z-index: 1; }
+
+/* Sur tactile, l'état de base (opacité 0, pointer-events désactivés)
+   suffit : le tap ouvre le détail. La boîte reste dans le flux pour
+   que :focus-within fonctionne aussi avec un clavier externe. */
+
+@media (max-width: 640px) {
+  .top10-rank {
+    font-size: 4.6rem;
+    -webkit-text-stroke-width: 2px;
+  }
+
+  .rail-arrow {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* ============================================================
    RESPONSIVE — TABLETTE (≤ 1024px)
    ============================================================ */
 @media (max-width: 1024px) {
@@ -3107,6 +3280,15 @@ video {
 }
 /* SPA : les pages admin masquent la chrome publique (navbar, pied de
    page, mini-lecteur), rendue hors de #app dans le shell persistant. */
+body.spa-admin .navbar,
+body.spa-admin .footer,
+body.spa-admin .mini-player {
+  display: none !important;
+}
+body.spa-admin #app {
+  min-height: 100vh;
+}
+  page, mini-lecteur), rendue hors de #app dans le shell persistant. */
 body.spa-admin .navbar,
 body.spa-admin .footer,
 body.spa-admin .mini-player {
