@@ -10,7 +10,7 @@ const HTML = `<div class="auth-page">
     <div class="auth-card">
         <a href="/" class="logo">
             <i class="fas fa-play-circle"></i>
-            <span>Stream<span class="accent">Vault</span></span>
+            <span>Mega<span class="accent">Films</span></span>
         </a>
 
         <form id="resetPasswordForm" class="auth-form">

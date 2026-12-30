@@ -18,7 +18,18 @@ function formatDateFr(iso: string): string {
 }
 
 function applyPricingState(user: UserPrivate | null): void {
-  if (!user) return; // état visiteur déjà en place dans le HTML statique
+  if (!user) {
+    // Visiteur (Jinja d'origine) : lien gratuit + boutons Premium/Family
+    // visibles, badges "Plan actuel" masqués. Le template statique les
+    // déclare tous en display:none — c'est ici qu'on les révèle.
+    setVisibleById("planFreeAnon", true);
+    setVisibleById("planFreeCurrent", false);
+    setVisibleById("planPremiumCurrent", false);
+    setVisibleById("planPremiumBtn", true);
+    setVisibleById("planFamilyCurrent", false);
+    setVisibleById("planFamilyBtn", true);
+    return;
+  }
 
   const banner: HTMLElement | null = byId("currentPlanBanner");
   if (banner) banner.style.display = "flex";

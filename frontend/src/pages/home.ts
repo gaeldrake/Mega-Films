@@ -177,7 +177,7 @@ async function loadStats(signal: AbortSignal): Promise<void> {
   }
 }
 
-async function loadTrendingMovies(signal: AbortSignal): Promise<void> {
+async function loadTrendingMovies(signal: AbortSignal): Promise<ReadonlySet<string>> {
   const container: HTMLElement | null = byId("trendingMoviesGrid");
   try {
     const response: TrendingMoviesResponse =
@@ -189,21 +189,30 @@ async function loadTrendingMovies(signal: AbortSignal): Promise<void> {
           : '<p style="color:var(--text-muted);">Aucun film tendant pour le moment.</p>';
       bindMovieCards(container);
     }
+    return new Set(response.data.map((m: { slug: string }) => m.slug));
   } catch (error) {
     sectionError(container, error, signal);
+    return new Set<string>();
   }
 }
 
-async function loadFeaturedMovies(signal: AbortSignal): Promise<void> {
+async function loadFeaturedMovies(
+  signal: AbortSignal,
+  trendingPromise: Promise<ReadonlySet<string>>,
+): Promise<void> {
   const container: HTMLElement | null = byId("featuredMoviesGrid");
   const section: HTMLElement | null = byId("featuredMoviesSection");
   try {
     const response: FeaturedMoviesResponse =
       await api.get<FeaturedMoviesResponse>("/api/movies/featured", signal);
-    if (response.data.length > 0 && !signal.aborted) {
+    if (signal.aborted) return;
+    // Même dédoublonnage que « Pour vous » : pas de film déjà en Tendances.
+    const trendingSlugs: ReadonlySet<string> = await trendingPromise;
+    const movies = response.data.filter((m) => !trendingSlugs.has(m.slug));
+    if (movies.length > 0 && !signal.aborted) {
       if (section) section.style.display = "";
       if (container) {
-        container.innerHTML = response.data.map(movieCard).join("");
+        container.innerHTML = movies.map(movieCard).join("");
         bindMovieCards(container);
       }
     }
@@ -246,14 +255,19 @@ export async function mount(ctx: PageContext): Promise<(() => void) | void> {
   applyCtaState(ctx.user);
 
   // Requêtes indépendantes en parallèle, annulées si départ de la page.
+  // Les sections « Pour vous » et « Sélection » attendent la liste des
+  // tendances pour ne pas réafficher les mêmes films (même note/année).
+  const trendingPromise: Promise<ReadonlySet<string>> = loadTrendingMovies(ctx.signal);
   void Promise.allSettled([
     loadStats(ctx.signal),
-    loadTrendingMovies(ctx.signal),
-    loadFeaturedMovies(ctx.signal),
+    trendingPromise,
+    loadFeaturedMovies(ctx.signal, trendingPromise),
     loadTrendingTracks(ctx.signal),
   ]);
   if (ctx.user) {
-    void loadRecommendations(ctx.signal);
+    void trendingPromise.then((slugs: ReadonlySet<string>) =>
+      loadRecommendations(ctx.signal, slugs),
+    );
   }
 
   return () => {

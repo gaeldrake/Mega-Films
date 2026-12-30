@@ -9,21 +9,33 @@ import { spaNavigate } from "./nav";
 import { playTrack, trackCard } from "./music";
 import type { ForYouResponse, Movie, RecommendationReason } from "./types/api";
 
-export async function loadRecommendations(signal?: AbortSignal): Promise<void> {
+export async function loadRecommendations(
+  signal?: AbortSignal,
+  excludeSlugs?: ReadonlySet<string>,
+): Promise<void> {
   const container: HTMLElement | null = byId("recommendationsSection");
   if (!container) return;
 
   try {
     const data: ForYouResponse = await api.get<ForYouResponse>("/api/recommendations/for-you", signal);
     if (signal?.aborted) return;
-    renderRecommendations(container, data.data);
+    renderRecommendations(container, data.data, excludeSlugs);
   } catch {
     /* ignore */
   }
 }
 
-function renderRecommendations(container: HTMLElement, data: ForYouResponse["data"]): void {
-  if (!data?.movies?.length && !data?.tracks?.length) return;
+function renderRecommendations(
+  container: HTMLElement,
+  data: ForYouResponse["data"],
+  excludeSlugs?: ReadonlySet<string>,
+): void {
+  // Évite de réafficher, juste sous « Tendances », les films déjà là
+  // (le repli « pour vous » sans historique renvoie les tendances).
+  const movies: Movie[] | undefined = data?.movies?.filter(
+    (m: Movie) => !excludeSlugs?.has(m.slug),
+  );
+  if (!movies?.length && !data?.tracks?.length) return;
 
   const reasons: string = (data.reasons || [])
     .map(
@@ -41,9 +53,9 @@ function renderRecommendations(container: HTMLElement, data: ForYouResponse["dat
         <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;">${reasons}</div>
       </div>
     </div>
-    ${data.movies?.length ? `
+    ${movies?.length ? `
       <h3 style="margin-bottom:16px;font-size:1rem;color:var(--text-secondary);">Films recommandés</h3>
-      <div class="content-slider">${data.movies.map(movieCard).join("")}</div>
+      <div class="content-slider">${movies.map(movieCard).join("")}</div>
     ` : ""}
     ${data.tracks?.length ? `
       <h3 style="margin:24px 0 16px;font-size:1rem;color:var(--text-secondary);">Musique recommandée</h3>
