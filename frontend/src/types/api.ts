@@ -89,6 +89,9 @@ export interface MovieDetail extends Movie {
   episodes?: Episode[];
   similar_movies?: Movie[];
   in_watchlist?: boolean;
+  /** Reprise de lecture (by-slug, utilisateur connecté). */
+  resume_position_seconds?: number;
+  resume_episode_id?: number | null;
 }
 
 /** Épisode de série — `Episode.to_dict()` (app/models.py). */
@@ -100,6 +103,7 @@ export interface Episode {
   description: string | null;
   duration: number | null;
   thumbnail: string | null;
+  video_file?: string | null;
 }
 
 /** Piste musicale (vue liste) — `Track.to_dict()` (app/models.py). */
@@ -541,6 +545,8 @@ export interface WatchlistListResponse {
 /** Entrée de `GET /api/users/history` — `{progress, watched_at, type?, item?}`. */
 export interface HistoryListItem {
   progress: number;
+  position_seconds?: number;
+  episode_id?: number | null;
   watched_at: string | null;
   type?: string;
   item?: Movie | Track;

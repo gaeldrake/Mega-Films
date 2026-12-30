@@ -36,18 +36,57 @@ const HTML = `<section class="player-page">
           <i class="fas fa-crown"></i> Passer Premium
         </a>
       </div>
-      <div id="videoBlock" style="display:none;">
-        <video id="videoPlayer" data-movie-id="" controls preload="metadata" style="width:100%;height:100%;background:#000;">
+      <div id="videoBlock" style="display:none;position:relative;">
+        <video id="videoPlayer" data-movie-id="" preload="metadata" playsinline style="width:100%;height:100%;background:#000;">
           <source id="videoSource" src="" type="video/mp4">
         </video>
         <!-- Quality Selector Overlay -->
         <div class="stream-overlay">
           <div id="qualitySelector" style="display:flex;gap:var(--space-6);"></div>
         </div>
+        <div class="vc-flash" id="vcFlash" aria-hidden="true"><i class="fas fa-play"></i></div>
+        <div class="video-error-overlay" id="videoErrorBlock" style="display:none;">
+          <i class="fas fa-exclamation-circle"></i>
+          <p>La vidéo n'a pas pu être chargée : le fichier est peut-être indisponible ou inaccessible.</p>
+          <button type="button" class="btn btn-outline btn-sm" id="videoErrorRetry">Réessayer</button>
+        </div>
+        <div class="video-ended-overlay" id="videoEndedBlock" style="display:none;">
+          <p class="video-ended-title" id="videoEndedTitle"></p>
+          <div class="video-ended-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="videoNextBtn" style="display:none;"><i class="fas fa-step-forward"></i> <span id="videoNextLabel"></span></button>
+            <button type="button" class="btn btn-outline btn-sm" id="videoReplayBtn"><i class="fas fa-redo"></i> Rejouer</button>
+          </div>
+          <p class="video-ended-countdown" id="videoNextCountdown"></p>
+        </div>
+        <div class="video-controls" id="videoControls">
+          <div class="vc-seek" id="vcSeek" role="slider" tabindex="0" aria-label="Progression de la vidéo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0:00">
+            <div class="vc-seek-buffered" id="vcBuffered"></div>
+            <div class="vc-seek-played" id="vcPlayed"></div>
+            <div class="vc-seek-thumb" id="vcThumb"></div>
+          </div>
+          <div class="vc-row">
+            <button type="button" class="vc-btn" id="vcPlayBtn" aria-label="Lecture / Pause"><i class="fas fa-play"></i></button>
+            <button type="button" class="vc-btn" id="vcBackBtn" aria-label="Reculer de 10 secondes"><i class="fas fa-undo"></i><span class="vc-btn-mini">10</span></button>
+            <button type="button" class="vc-btn" id="vcFwdBtn" aria-label="Avancer de 10 secondes"><i class="fas fa-redo"></i><span class="vc-btn-mini">10</span></button>
+            <button type="button" class="vc-btn" id="vcNextBtn" aria-label="Épisode suivant" style="display:none;"><i class="fas fa-step-forward"></i></button>
+            <div class="vc-volume">
+              <button type="button" class="vc-btn" id="vcMuteBtn" aria-label="Activer / couper le son"><i class="fas fa-volume-up"></i></button>
+              <input type="range" id="vcVolume" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+            </div>
+            <span class="vc-time"><span id="vcCurrent">0:00</span> / <span id="vcDuration">0:00</span></span>
+            <span class="vc-spacer"></span>
+            <div class="vc-cc-wrap">
+              <button type="button" class="vc-btn" id="vcCcBtn" aria-label="Sous-titres" aria-haspopup="menu" aria-expanded="false"><i class="fas fa-closed-captioning"></i></button>
+              <div class="vc-cc-menu" id="vcCcMenu" role="menu"></div>
+            </div>
+            <button type="button" class="vc-btn" id="vcFullBtn" aria-label="Plein écran"><i class="fas fa-expand"></i></button>
+          </div>
+        </div>
       </div>
       <div class="video-player-placeholder" id="demoBlock" style="display:none;">
-        <i class="fas fa-play-circle" id="playVideoBtn" style="font-size:var(--font-size-4xl);cursor:pointer;background:var(--gradient-primary);-webkit-background-clip:text;-webkit-text-fill-color:transparent;"></i>
-        <p style="color:var(--text-secondary);">Lecture démo</p>
+        <i class="fas fa-video-slash" style="font-size:var(--font-size-4xl);color:var(--text-muted);"></i>
+        <p style="color:var(--text-secondary);font-weight:600;">Vidéo bientôt disponible</p>
+        <p style="color:var(--text-muted);font-size:var(--font-size-sm);">La vidéo de ce titre n'est pas encore disponible. Revenez plus tard pour la regarder.</p>
         <div style="display:flex;gap:var(--space-8);margin-top:8px;">
           <span class="badge badge-hd" id="demoQuality"></span>
           <span class="badge badge-free" id="demoAccessBadge">Gratuit</span>

@@ -163,6 +163,8 @@ def get_history():
     for item in result['items']:
         entry = {
             'progress': item.progress,
+            'position_seconds': item.position_seconds or 0,
+            'episode_id': item.episode_id,
             'watched_at': item.watched_at.isoformat() if item.watched_at else None,
         }
         if item.movie:

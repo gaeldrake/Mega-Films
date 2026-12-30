@@ -1,7 +1,7 @@
 """API REST pour les films et séries."""
 
 from flask import Blueprint, request, jsonify
-from ..models import Movie, Genre, Review, Watchlist, WatchHistory, Episode
+from ..models import Movie, Genre, Review, User, Watchlist, WatchHistory, Episode
 from ..extensions import db
 from ..middleware.decorators import session_or_jwt_required, admin_required, get_auth_user_id
 from ..utils.helpers import paginate_query, save_file, sanitize_text, get_object_or_404
@@ -122,6 +122,19 @@ def _movie_episodes(movie):
     return []
 
 
+def _may_access_media(movie):
+    """True si l'utilisateur courant peut lire les fichiers du titre.
+
+    Les médias payants ne doivent exposer aucun chemin public aux
+    visiteurs non abonnés : le détail masque alors `video_file`.
+    """
+    if movie.access_type != 'premium':
+        return True
+    user_id = get_auth_user_id()
+    user = db.session.get(User, user_id) if user_id else None
+    return bool(user and user.is_premium)
+
+
 @movies_api.route('/by-slug/<slug>', methods=['GET'])
 def get_movie_by_slug(slug):
     """Détail d'un film par slug — équivalent JSON de la page ``/movie/<slug>``.
@@ -150,6 +163,20 @@ def get_movie_by_slug(slug):
         if user_id else False
     )
 
+    if not _may_access_media(movie):
+        data['video_file'] = None
+        for episode in data['episodes']:
+            episode['video_file'] = None
+
+    # Reprise de lecture de l'utilisateur courant (secondes + épisode).
+    data['resume_position_seconds'] = 0
+    data['resume_episode_id'] = None
+    if user_id:
+        history = WatchHistory.query.filter_by(user_id=user_id, movie_id=movie.id).first()
+        if history and history.position_seconds:
+            data['resume_position_seconds'] = float(history.position_seconds)
+            data['resume_episode_id'] = history.episode_id
+
     return jsonify({'status': 'success', 'data': data}), 200
 
 
@@ -164,6 +191,9 @@ def get_movie(movie_id):
 
     data = movie.to_dict(detail=True)
     data['episodes'] = _movie_episodes(movie)
+    if not _may_access_media(movie):
+        for episode in data['episodes']:
+            episode['video_file'] = None
 
     return jsonify({'status': 'success', 'data': data}), 200
 
@@ -269,10 +299,24 @@ def toggle_watchlist(movie_id):
 @movies_api.route('/<int:movie_id>/progress', methods=['POST'])
 @session_or_jwt_required
 def update_progress(movie_id):
-    """Met à jour la progression de visionnage."""
+    """Met à jour la progression de visionnage (pourcentage + position en secondes)."""
     user_id = get_auth_user_id()
     data = request.get_json(silent=True) or {}
     progress = data.get('progress', 0)
+
+    position_seconds = data.get('position_seconds')
+    if position_seconds is not None:
+        try:
+            position_seconds = max(0.0, float(position_seconds))
+        except (TypeError, ValueError):
+            position_seconds = None
+
+    episode_id = data.get('episode_id')
+    valid_episode_id = None
+    if episode_id:
+        episode = Episode.query.filter_by(id=episode_id, series_id=movie_id).first()
+        if episode is not None:
+            valid_episode_id = episode.id
 
     history = WatchHistory.query.filter_by(
         user_id=user_id, movie_id=movie_id
@@ -281,11 +325,17 @@ def update_progress(movie_id):
     if history:
         history.progress = progress
         history.watched_at = utcnow()
+        if position_seconds is not None:
+            history.position_seconds = position_seconds
+        if valid_episode_id is not None:
+            history.episode_id = valid_episode_id
     else:
         history = WatchHistory(
             user_id=user_id,
             movie_id=movie_id,
-            progress=progress
+            progress=progress,
+            position_seconds=position_seconds or 0,
+            episode_id=valid_episode_id,
         )
         db.session.add(history)
 

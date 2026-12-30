@@ -4,7 +4,7 @@
  * progression de lecture et sélecteur de qualité.
  */
 
-import { apiUrl, api, errorMessage, getCsrfToken } from "./api";
+import { api, errorMessage } from "./api";
 import { byId, getAppConfig } from "./dom";
 import { spaReload } from "./nav";
 import { showPremiumModal, showToast } from "./ui";
@@ -134,10 +134,6 @@ export function initPlayerPage(signal?: AbortSignal): void {
   const likeBtn: HTMLButtonElement | null = byId<HTMLButtonElement>("likeBtn");
   likeBtn?.addEventListener("click", () => likeMovie(likeBtn));
 
-  byId("playVideoBtn")?.addEventListener("click", () => {
-    showToast("🎬 Lecture en cours... (Démo)", "success");
-  });
-
   document.querySelectorAll<HTMLElement>(".rating-star").forEach((btn: HTMLElement) => {
     btn.addEventListener("click", () => {
       selectRating(Number.parseInt(btn.dataset.rating ?? "0", 10));
@@ -164,26 +160,7 @@ export function initPlayerPage(signal?: AbortSignal): void {
     });
   });
 
-  // Video progress tracking
-  const video: HTMLVideoElement | null = byId<HTMLVideoElement>("videoPlayer");
-  if (video) {
-    const movieId: string = video.dataset.movieId ?? "";
-    let lastReport: number = 0;
-    video.addEventListener("timeupdate", () => {
-      if (video.duration) {
-        const progress: number = (video.currentTime / video.duration) * 100;
-        if (progress - lastReport >= 5) {
-          lastReport = progress;
-          void fetch(apiUrl(`/api/movies/${movieId}/progress`), {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
-            body: JSON.stringify({ progress }),
-            signal,
-          }).catch(() => undefined);
-        }
-      }
-    });
-  }
+  // Progression vidéo et reprise : gérées par les contrôles (video-controls.ts).
 }
 
 /** Valeur de la note sélectionnée (0 tant qu'aucune étoile n'est cliquée). */

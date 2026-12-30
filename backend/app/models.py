@@ -268,6 +268,7 @@ class Episode(db.Model):
             'title': self.title,
             'description': self.description,
             'duration': self.duration,
+            'video_file': self.video_file,
             'thumbnail': self.thumbnail,
         }
 
@@ -467,10 +468,13 @@ class WatchHistory(db.Model):
     movie_id = db.Column(db.Integer, db.ForeignKey('movies.id'), nullable=True)
     track_id = db.Column(db.Integer, db.ForeignKey('tracks.id'), nullable=True)
     progress = db.Column(db.Float, default=0)  # pourcentage 0-100
+    position_seconds = db.Column(db.Float, default=0)  # dernière position lue, en secondes
+    episode_id = db.Column(db.Integer, db.ForeignKey('episodes.id'), nullable=True)
     watched_at = db.Column(db.DateTime, default=utcnow)
 
     movie = db.relationship('Movie')
     track = db.relationship('Track')
+    episode = db.relationship('Episode')
 
 
 class Playlist(db.Model):
