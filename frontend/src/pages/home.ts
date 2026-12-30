@@ -49,7 +49,11 @@ const HOME_HTML = `<!-- HERO -->
         <h2><i class="fas fa-fire" style="color:var(--danger);margin-right:8px;"></i> Tendances du Moment</h2>
         <p style="color:var(--text-muted);">Les films les plus regardés cette semaine</p>
       </div>
-      <a href="/movies" class="btn btn-outline btn-sm">Voir tout <i class="fas fa-arrow-right"></i></a>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" class="btn btn-outline btn-sm" id="trendingPrevBtn" aria-label="Précédent" style="padding:8px 12px;"><i class="fas fa-chevron-left"></i></button>
+        <button type="button" class="btn btn-outline btn-sm" id="trendingNextBtn" aria-label="Suivant" style="padding:8px 12px;"><i class="fas fa-chevron-right"></i></button>
+        <a href="/movies" class="btn btn-outline btn-sm">Voir tout <i class="fas fa-arrow-right"></i></a>
+      </div>
     </div>
     <div class="content-slider" id="trendingMoviesGrid">
       <p style="color:var(--text-muted);">Chargement...</p>
@@ -77,7 +81,7 @@ const HOME_HTML = `<!-- HERO -->
         <p style="color:var(--text-muted);">Notre sélection premium</p>
       </div>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px;" id="featuredMoviesGrid"></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;" id="featuredMoviesGrid"></div>
   </div>
 </section>
 
@@ -249,10 +253,33 @@ function applyCtaState(user: UserPrivate | null): void {
   }
 }
 
+/** Flèches du slider « Tendances » : défilement horizontal, grisées aux extrémités. */
+function initTrendingArrows(signal: AbortSignal): void {
+  const slider: HTMLElement | null = byId("trendingMoviesGrid");
+  const prev: HTMLButtonElement | null = byId<HTMLButtonElement>("trendingPrevBtn");
+  const next: HTMLButtonElement | null = byId<HTMLButtonElement>("trendingNextBtn");
+  if (!slider || !prev || !next) return;
+
+  const update = (): void => {
+    prev.style.opacity = slider.scrollLeft <= 4 ? "0.35" : "";
+    next.style.opacity =
+      slider.scrollLeft + slider.clientWidth >= slider.scrollWidth - 4 ? "0.35" : "";
+  };
+  const step = (direction: number): void => {
+    slider.scrollBy({ left: direction * slider.clientWidth * 0.8, behavior: "smooth" });
+  };
+
+  prev.addEventListener("click", () => step(-1));
+  next.addEventListener("click", () => step(1));
+  slider.addEventListener("scroll", update, { passive: true });
+  update();
+}
+
 export async function mount(ctx: PageContext): Promise<(() => void) | void> {
   document.title = "Mega Films - Films & Musique en Streaming";
   ctx.root.innerHTML = HOME_HTML;
   applyCtaState(ctx.user);
+  initTrendingArrows(ctx.signal);
 
   // Requêtes indépendantes en parallèle, annulées si départ de la page.
   // Les sections « Pour vous » et « Sélection » attendent la liste des

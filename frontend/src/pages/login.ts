@@ -34,7 +34,7 @@ const HTML = `<div class="auth-page">
                 </label>
                 <a href="#" data-open-forgot>Mot de passe oublié ?</a>
             </div>
-            <button type="submit" class="btn btn-primary" id="loginBtn">
+            <button type="submit" class="btn btn-primary" id="loginBtn" style="width:100%;justify-content:center;">
                 <i class="fas fa-sign-in-alt"></i> Se connecter
             </button>
         </form>

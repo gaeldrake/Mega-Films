@@ -125,7 +125,13 @@ h1, h2, h3, h4, h5, h6 {
   transition: var(--transition);
   display: flex;
   align-items: center;
-  padding: 0 clamp(12px, 3vw, 48px);
+  padding: 0;
+}
+
+.nav-container {
+  display: flex;
+  align-items: center;
+  width: 100%;
 }
 
 .navbar.scrolled {
@@ -708,6 +714,8 @@ h1, h2, h3, h4, h5, h6 {
     radial-gradient(ellipse at 20% 30%, rgba(0, 230, 118, 0.2) 0%, transparent 60%),
     radial-gradient(ellipse at 80% 70%, rgba(100, 255, 218, 0.12) 0%, transparent 60%);
   animation: float 8s ease-in-out infinite;
+  -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, black 52%, transparent 78%);
+  mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, black 52%, transparent 78%);
 }
 
 .hero-bg::after {
@@ -719,6 +727,8 @@ h1, h2, h3, h4, h5, h6 {
   height: 50%;
   background: radial-gradient(ellipse, rgba(100, 255, 218, 0.1) 0%, transparent 70%);
   animation: float 10s ease-in-out infinite reverse;
+  -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, black 52%, transparent 78%);
+  mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, black 52%, transparent 78%);
 }
 
 @keyframes float {
@@ -871,6 +881,13 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .movie-card:hover { transform: translateY(-6px); }
+
+/* Grille « Sélection du Moment » : la largeur fixe des sliders (180px)
+   ne s'applique pas — les cartes s'étirent sur leurs pistes. */
+#featuredMoviesGrid .movie-card {
+  width: auto;
+  min-width: 0;
+}
 
 .movie-poster {
   position: relative;
@@ -1383,12 +1400,17 @@ video {
   font-family: var(--font-display);
   font-size: 2.8rem;
   font-weight: 800;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
 }
 
-.price span { font-size: 1rem; font-weight: 400; color: var(--text-muted); }
+.price span { font-size: 1rem; font-weight: 400; color: var(--text-muted); white-space: nowrap; }
 
 .price small {
   display: block;
+  flex: 1 1 100%;
   font-size: 0.75rem;
   font-weight: 400;
   color: var(--text-muted);
@@ -1415,6 +1437,9 @@ video {
 
 .pricing-features li .fa-check { color: var(--success); }
 .pricing-features li .fa-times { color: var(--text-muted); }
+
+/* Boutons d'action toujours collés au bas des cartes (hauteurs égales) */
+.pricing-card > .btn { margin-top: auto; }
 
 /* Comparison Table */
 .comparison-table {
@@ -1470,7 +1495,7 @@ video {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 80px 24px;
+  padding: calc(var(--nav-height) + 48px) 24px 80px;
   background: var(--gradient-hero);
   position: relative;
 }
