@@ -9,6 +9,7 @@ import { api, errorMessage } from "../api";
 import { byId, escapeHtml } from "../dom";
 import { spaNavigate } from "../nav";
 import { refreshActiveProfileLabel } from "../shell";
+import { profileSkeletons } from "../skeleton";
 import { showToast } from "../ui";
 import type { PageContext } from "../router";
 import type {
@@ -25,9 +26,8 @@ const AVATAR_CHOICES: readonly string[] = [
 
 const HTML = `<section class="catalog-page profiles-page">
     <div class="container profiles-container">
-        <div style="text-align:center;padding:var(--space-80) var(--space-20);" id="profilesLoading">
-            <div class="loading-spinner"></div>
-            <p style="color:var(--text-muted);margin-top:var(--space-16);">Chargement de vos profils…</p>
+        <div style="padding:var(--space-40) var(--space-20);" id="profilesLoading" aria-busy="true">
+            <div class="profiles-grid" aria-hidden="true">${profileSkeletons(3)}</div>
         </div>
 
         <div id="profilesAnon" style="display:none;text-align:center;padding:var(--space-64) var(--space-20);">

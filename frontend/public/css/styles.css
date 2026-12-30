@@ -3439,6 +3439,76 @@ html.modal-open { overflow: hidden; }
 }
 
 /* ============================================================
+   ÉTAPE 6 — squelettes, focus clavier, motion réduite, nav basse
+   ============================================================ */
+
+/* Lien d'évitement : visible uniquement au focus clavier. */
+.skip-link {
+  position: fixed; top: -52px; left: 16px; z-index: 4000;
+  background: var(--primary); color: #04150d; font-weight: 700;
+  padding: var(--space-10) var(--space-16);
+  border-radius: 0 0 var(--radius) var(--radius);
+  transition: top 0.15s ease;
+}
+.skip-link:focus { top: 0; }
+
+/* Focus visible global (navigation au clavier). */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--primary-light);
+  outline-offset: 2px;
+}
+.movie-card:focus-visible,
+.music-card:focus-visible { outline-offset: 3px; }
+.episode-row:focus-visible { outline-offset: -2px; }
+
+/* Squelettes de chargement (s'appuient sur .skeleton / shimmer existant). */
+.skel-card { flex: 0 0 180px; min-width: 0; }
+.skel-poster { aspect-ratio: 2 / 3; width: 100%; }
+.skel-line { height: 14px; margin-top: var(--space-10); border-radius: var(--radius-pill); }
+.skel-line.short { width: 55%; }
+.skel-track { width: 160px; height: 160px; flex: 0 0 auto; }
+.skel-hero { position: absolute; inset: 0; border-radius: 0; }
+.skel-profile { display: flex; flex-direction: column; align-items: center; gap: var(--space-12); }
+.skel-avatar { width: 128px; height: 128px; border-radius: 50%; }
+.catalog-grid .skel-card { flex: none; width: 100%; }
+
+/* Motion réduite : prefers-reduced-motion respecté partout. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Menu mobile en bas (barre d'onglets ≤ 768px). */
+.bottom-nav { display: none; }
+@media (max-width: 768px) {
+  :root { --bottom-nav-height: 58px; }
+  body { padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px)); }
+  .bottom-nav {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000;
+    background: var(--bg-card); border-top: var(--border-width) solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .bottom-nav-link {
+    flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; min-height: var(--bottom-nav-height); padding: var(--space-8) var(--space-4);
+    color: var(--text-muted); font-size: var(--font-size-2xs); text-decoration: none;
+  }
+  .bottom-nav-link i { font-size: 20px; }
+  .bottom-nav-link.active { color: var(--primary-light); }
+  /* Le mini-lecteur musique se place au-dessus de la barre d'onglets. */
+  .mini-player { bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ============================================================
    RESPONSIVE — TABLETTE (≤ 1024px)
    ============================================================ */
 @media (max-width: 1024px) {

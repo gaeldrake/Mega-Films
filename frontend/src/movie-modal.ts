@@ -292,7 +292,7 @@ function castHtml(d: TitleDetail): string {
     .map((a) => {
       const photo: string = (a.photo ?? "").trim();
       const avatar: string = photo
-        ? `<img src="${mediaUrl(a.photo, 1000 + a.id, 100, 100)}" alt="" loading="lazy">`
+        ? `<img src="${mediaUrl(a.photo, 1000 + a.id, 100, 100)}" alt="" loading="lazy" width="100" height="100" decoding="async">`
         : `<span class="title-cast-initial">${escapeHtml(a.name.charAt(0).toUpperCase())}</span>`;
       return `<span class="title-cast-person">${avatar}<span>${escapeHtml(a.name)}</span></span>`;
     })
@@ -329,7 +329,7 @@ function episodeRowsHtml(d: TitleDetail, season: number): string {
     .map((e: Episode) => {
       const thumb: string = (e.thumbnail ?? "").trim();
       const img: string = thumb
-        ? `<img class="title-episode-thumb" src="${mediaUrl(e.thumbnail, 5000 + e.id, 320, 180)}" alt="" loading="lazy">`
+        ? `<img class="title-episode-thumb" src="${mediaUrl(e.thumbnail, 5000 + e.id, 320, 180)}" alt="" loading="lazy" width="320" height="180" decoding="async">`
         : `<span class="title-episode-thumb title-episode-thumb-empty"><i class="fas fa-play"></i></span>`;
       const desc: string = e.description
         ? `<p class="title-episode-desc">${escapeHtml(e.description)}</p>`
@@ -356,7 +356,7 @@ function similarHtml(movies: Movie[]): string {
           ? ` • <i class="fas fa-star"></i> ${escapeHtml(m.rating)}`
           : "";
       return `<a class="title-similar-card" href="/title/${encodeURIComponent(m.slug)}">
-        <img src="${mediaUrl(m.poster, m.id, 400, 600)}" alt="${escapeHtml(m.title)}" loading="lazy">
+        <img src="${mediaUrl(m.poster, m.id, 400, 600)}" alt="${escapeHtml(m.title)}" loading="lazy" width="400" height="600" decoding="async">
         <span class="title-similar-title">${escapeHtml(m.title)}</span>
         <span class="title-similar-meta">${escapeHtml(m.year)}${rating}</span>
       </a>`;
@@ -374,7 +374,7 @@ function renderDetail(): void {
   const heroImg: string = mediaUrl(d.backdrop ?? d.poster, d.id, 1280, 720);
   const hero: string = `
     <div class="title-modal-hero">
-      <img class="title-modal-hero-img" src="${heroImg}" alt="">
+      <img class="title-modal-hero-img" src="${heroImg}" alt="" fetchpriority="high" decoding="async">
       <div class="title-modal-hero-shade"></div>
       <div class="title-modal-hero-content">
         <div class="title-modal-badges">

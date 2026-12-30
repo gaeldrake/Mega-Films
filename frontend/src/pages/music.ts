@@ -4,6 +4,7 @@
  */
 
 import { mountPage } from "../music-page";
+import { trackSkeletons } from "../skeleton";
 import type { PageContext } from "../router";
 
 const HTML = `<section class="catalog-page">
@@ -41,10 +42,8 @@ const HTML = `<section class="catalog-page">
         </div>
 
         <!-- Loading -->
-        <div style="text-align:center;padding:var(--space-80) var(--space-20);" id="musicLoading">
-            <i class="fas fa-spinner fa-spin" style="font-size:var(--font-size-4xl);color:var(--text-muted);margin-bottom:16px;"></i>
-            <h3 style="color:var(--text-secondary);">Chargement...</h3>
-            <p style="color:var(--text-muted);">Récupération des pistes.</p>
+        <div style="padding:var(--space-40) var(--space-20);" id="musicLoading" aria-busy="true">
+            <div class="music-grid" aria-hidden="true">${trackSkeletons(8)}</div>
         </div>
 
         <!-- Error -->

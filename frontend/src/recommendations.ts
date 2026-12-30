@@ -120,7 +120,7 @@ export function movieCard(m: Movie, opts?: MovieCardOptions): string {
   const progressHtml: string =
     pct !== null ? `<div class="card-progress"><span style="width:${pct}%"></span></div>` : "";
   return `
-    <div class="movie-card" data-movie-slug="${escapeHtml(m.slug || "")}">
+    <div class="movie-card" tabindex="0" data-movie-slug="${escapeHtml(m.slug || "")}" aria-label="${escapeHtml(m.title)}">
       <div class="movie-poster">
         <img src="${poster}" alt="${escapeHtml(m.title)}" loading="lazy" width="400" height="600" decoding="async">
         ${actions}
@@ -152,8 +152,17 @@ export function top10Card(m: Movie, rank: number, opts?: MovieCardOptions): stri
  */
 export function bindMovieCards(scope: ParentNode = document): void {
   scope.querySelectorAll<HTMLElement>("[data-movie-slug]").forEach((card: HTMLElement) => {
-    card.addEventListener("click", () => {
+    const open = (): void => {
       spaNavigate(`/movie/${encodeURIComponent(card.dataset.movieSlug ?? "")}`);
+    };
+    card.addEventListener("click", open);
+    // Clavier : Entrée/Espace sur la carte elle-même (les contrôles internes
+    // — liens et boutons — gardent leur comportement natif).
+    card.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (e.target !== card) return;
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      open();
     });
   });
 }

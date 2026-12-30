@@ -255,7 +255,7 @@ function episodeRow(episode: Episode): string {
     ? `<span style="color:var(--text-muted);font-size:var(--font-size-xs);">${escapeHtml(episode.duration)}min</span>`
     : "";
   return `
-            <div class="episode-row" data-episode-id="${escapeHtml(episode.id)}" style="display:flex;align-items:center;gap:var(--space-16);padding:var(--space-14) var(--space-20);border-bottom:var(--border-width) solid rgba(255,255,255,0.03);cursor:pointer;transition:var(--transition);">
+            <div class="episode-row" tabindex="0" data-episode-id="${escapeHtml(episode.id)}" style="display:flex;align-items:center;gap:var(--space-16);padding:var(--space-14) var(--space-20);border-bottom:var(--border-width) solid rgba(255,255,255,0.03);cursor:pointer;transition:var(--transition);">
               <div style="width:44px;text-align:center;color:var(--text-muted);font-weight:700;font-size:var(--font-size-xs);">S${escapeHtml(episode.season)}<br>E${escapeHtml(episode.episode_number)}</div>
               ${thumb}
               <div style="flex:1;">
@@ -402,10 +402,8 @@ export async function mountPage(ctx: PageContext): Promise<(() => void) | void> 
     renderEpisodes(movie);
     markActiveEpisode();
 
-    // Clic sur un épisode : chargement dans le lecteur (si fichier présent).
-    byId("episodesList")?.addEventListener("click", (e: MouseEvent) => {
-      const row: HTMLElement | null = (e.target as HTMLElement).closest<HTMLElement>(".episode-row");
-      if (!row) return;
+    // Clic (ou Entrée/Espace) sur un épisode : chargement dans le lecteur.
+    const activateEpisode = (row: HTMLElement): void => {
       const episode: Episode | undefined = movie.episodes.find(
         (x: Episode) => x.id === Number(row.dataset.episodeId),
       );
@@ -415,6 +413,17 @@ export async function mountPage(ctx: PageContext): Promise<(() => void) | void> 
         return;
       }
       loadEpisode(movie, episode, true);
+    };
+    byId("episodesList")?.addEventListener("click", (e: MouseEvent) => {
+      const row: HTMLElement | null = (e.target as HTMLElement).closest<HTMLElement>(".episode-row");
+      if (row) activateEpisode(row);
+    });
+    byId("episodesList")?.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const row: HTMLElement | null = (e.target as HTMLElement).closest<HTMLElement>(".episode-row");
+      if (!row || e.target !== row) return;
+      e.preventDefault();
+      activateEpisode(row);
     });
 
     renderRatingStars();

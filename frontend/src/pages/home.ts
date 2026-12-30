@@ -11,6 +11,7 @@ import { byId, escapeHtml, safeUrl } from "../dom";
 import { initDownloadButtons, initMusicCards } from "../music";
 import { bindMovieCards, loadRecommendations, movieCard, top10Card, type MovieCardOptions } from "../recommendations";
 import { spaNavigate } from "../nav";
+import { heroSkeleton, posterSkeletons, trackSkeletons } from "../skeleton";
 import { showToast } from "../ui";
 import type { PageContext } from "../router";
 import { setTextById, setVisibleById } from "../shell";
@@ -29,8 +30,8 @@ import type {
 } from "../types/api";
 
 const HOME_HTML = `<!-- BILLBOARD : film mis en avant (données API réelles) -->
-<section class="billboard" id="billboard" style="display:none;">
-  <div class="billboard-media" id="billboardMedia"></div>
+<section class="billboard" id="billboard">
+  <div class="billboard-media" id="billboardMedia">${heroSkeleton()}</div>
   <div class="billboard-shade"></div>
   <div class="billboard-content container">
     <div class="billboard-badges" id="billboardBadges"></div>
@@ -83,9 +84,7 @@ const HOME_HTML = `<!-- BILLBOARD : film mis en avant (données API réelles) --
         <a href="/movies" class="btn btn-outline btn-sm">Voir tout <i class="fas fa-arrow-right"></i></a>
       </div>
     </div>
-    <div class="content-slider rail-track" id="trendingMoviesGrid">
-      <p style="color:var(--text-muted);">Chargement...</p>
-    </div>
+    <div class="content-slider rail-track" id="trendingMoviesGrid">${posterSkeletons(6)}</div>
   </div>
 </section>
 
@@ -106,10 +105,7 @@ const HOME_HTML = `<!-- BILLBOARD : film mis en avant (données API réelles) --
 <section class="trending" style="padding-top:0;display:none;" id="recommendationsSection">
   <!-- Chargé dynamiquement par JS -->
   <div class="container">
-    <div style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius-lg);padding:var(--space-32);text-align:center;opacity:0.5;">
-      <i class="fas fa-magic" style="font-size:var(--font-size-xl);color:var(--primary);margin-bottom:8px;display:block;"></i>
-      <p style="font-size:var(--font-size-sm);color:var(--text-muted);">Chargement de vos recommandations personnalisées...</p>
-    </div>
+    <div class="content-slider rail-track" aria-hidden="true">${posterSkeletons(5)}</div>
   </div>
 </section>
 
@@ -149,9 +145,7 @@ const HOME_HTML = `<!-- BILLBOARD : film mis en avant (données API réelles) --
       </div>
       <a href="/music" class="btn btn-outline btn-sm">Voir tout <i class="fas fa-arrow-right"></i></a>
     </div>
-    <div class="music-grid" id="trendingTracksGrid">
-      <p style="color:var(--text-muted);">Chargement...</p>
-    </div>
+    <div class="music-grid" id="trendingTracksGrid">${trackSkeletons(6)}</div>
   </div>
 </section>
 
@@ -193,7 +187,7 @@ function homeTrackCard(track: Track): string {
     ? '<span class="badge badge-premium" style="font-size:var(--font-size-2xs);padding:var(--space-2) var(--space-7);"><i class="fas fa-crown"></i></span>'
     : "";
   return `
-      <div class="music-card" data-track-id="${escapeHtml(track.id)}" data-title="${escapeHtml(track.title)}"
+      <div class="music-card" tabindex="0" data-track-id="${escapeHtml(track.id)}" data-title="${escapeHtml(track.title)}"
            data-artist="${escapeHtml(artistName)}" data-cover="${escapeHtml(track.cover || "")}">
         <div class="music-cover">
           <img src="${coverUrl(track)}" alt="${escapeHtml(track.title)}" loading="lazy" width="400" height="400" decoding="async">
@@ -279,9 +273,14 @@ async function loadFeaturedMovies(signal: AbortSignal): Promise<void> {
       }
       const first = movies[0];
       if (first) void loadBillboard(first.slug, signal);
+    } else if (!signal.aborted) {
+      const billboard: HTMLElement | null = byId("billboard");
+      if (billboard) billboard.style.display = "none";
     }
   } catch (error) {
     sectionError(container, error, signal);
+    const billboard: HTMLElement | null = byId("billboard");
+    if (billboard) billboard.style.display = "none";
   }
 }
 
@@ -303,7 +302,7 @@ function trailerMediaHtml(movie: MovieDetail): string {
     const posterAttr: string = poster ? ` poster="${escapeHtml(poster)}"` : "";
     return `<video autoplay muted loop playsinline${posterAttr}><source src="${escapeHtml(safeUrl(trailer))}" type="video/mp4"></video>`;
   }
-  return poster ? `<img src="${escapeHtml(poster)}" alt="">` : "";
+  return poster ? `<img src="${escapeHtml(poster)}" alt="" fetchpriority="high" decoding="async">` : "";
 }
 
 function billboardBadgesHtml(movie: MovieDetail): string {
@@ -354,6 +353,7 @@ async function loadBillboard(slug: string, signal: AbortSignal): Promise<void> {
     section.style.display = "";
   } catch {
     /* Bannière masquée : les sections ci-dessous restent fonctionnelles. */
+    if (!signal.aborted) section.style.display = "none";
   }
 }
 

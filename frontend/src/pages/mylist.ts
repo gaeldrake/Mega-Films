@@ -10,6 +10,7 @@ import { api, errorMessage } from "../api";
 import { byId } from "../dom";
 import { playTrack, trackCard } from "../music";
 import { bindMovieCards, movieCard } from "../recommendations";
+import { posterSkeletons } from "../skeleton";
 import { showToast } from "../ui";
 import type { PageContext } from "../router";
 import type {
@@ -27,9 +28,8 @@ const HTML = `<section class="catalog-page">
             <p id="mylistCount"></p>
         </div>
 
-        <div style="text-align:center;padding:var(--space-80) var(--space-20);" id="mylistLoading">
-            <div class="loading-spinner"></div>
-            <p style="color:var(--text-muted);margin-top:var(--space-16);">Chargement de votre liste…</p>
+        <div style="padding:var(--space-40) var(--space-20);" id="mylistLoading" aria-busy="true">
+            <div class="catalog-grid" aria-hidden="true">${posterSkeletons(8)}</div>
         </div>
 
         <div id="mylistAnon" style="display:none;text-align:center;padding:var(--space-64) var(--space-20);">
