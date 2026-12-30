@@ -3,11 +3,20 @@
 from flask import Blueprint, request, jsonify
 from ..models import Movie, Genre, Review, User, Watchlist, WatchHistory, Episode
 from ..extensions import db
-from ..middleware.decorators import session_or_jwt_required, admin_required, get_auth_user_id
+from ..middleware.decorators import session_or_jwt_required, admin_required, get_auth_user_id, get_auth_user
+from ..profile_utils import filter_movies_for_profile, get_active_profile, is_kid_blocked
 from ..utils.helpers import paginate_query, save_file, sanitize_text, get_object_or_404
 from ..utils.dates import utcnow
 
 movies_api = Blueprint('movies_api', __name__)
+
+KID_BLOCKED_MESSAGE = "Ce contenu n'est pas accessible avec un profil enfant."
+
+
+def _active_profile():
+    """Profil actif de l'utilisateur courant (None pour un visiteur)."""
+    user = get_auth_user()
+    return get_active_profile(user) if user else None
 
 
 @movies_api.route('/', methods=['GET'])
@@ -58,8 +67,24 @@ def get_movies():
     }
     query = query.order_by(sort_map.get(sort, Movie.created_at.desc()))
 
-    # Pagination
-    result = paginate_query(query, page, per_page)
+    # Filtrage enfant côté serveur, avant pagination (totaux cohérents).
+    profile = _active_profile()
+    if profile is not None and profile.is_kid:
+        allowed = filter_movies_for_profile(query.all(), profile)
+        total = len(allowed)
+        pages = (total + per_page - 1) // per_page if per_page else 1
+        result = {
+            'items': allowed[(page - 1) * per_page: page * per_page],
+            'total': total,
+            'pages': pages,
+            'current_page': page,
+            'per_page': per_page,
+            'has_next': page < pages,
+            'has_prev': page > 1,
+        }
+    else:
+        # Pagination
+        result = paginate_query(query, page, per_page)
 
     return jsonify({
         'status': 'success',
@@ -79,9 +104,14 @@ def get_movies():
 def get_trending():
     """Récupère les films tendances."""
     limit = request.args.get('limit', 12, type=int)
-    movies = Movie.query.filter_by(
+    profile = _active_profile()
+    query = Movie.query.filter_by(
         is_published=True, is_trending=True
-    ).order_by(Movie.views_count.desc()).limit(limit).all()
+    ).order_by(Movie.views_count.desc())
+    if profile is not None and profile.is_kid:
+        movies = filter_movies_for_profile(query.all(), profile)[:limit]
+    else:
+        movies = query.limit(limit).all()
 
     return jsonify({
         'status': 'success',
@@ -92,9 +122,12 @@ def get_trending():
 @movies_api.route('/featured', methods=['GET'])
 def get_featured():
     """Récupère les films mis en avant."""
-    movies = Movie.query.filter_by(
-        is_published=True, is_featured=True
-    ).limit(6).all()
+    profile = _active_profile()
+    query = Movie.query.filter_by(is_published=True, is_featured=True)
+    if profile is not None and profile.is_kid:
+        movies = filter_movies_for_profile(query.all(), profile)[:6]
+    else:
+        movies = query.limit(6).all()
 
     return jsonify({
         'status': 'success',
@@ -102,15 +135,17 @@ def get_featured():
     }), 200
 
 
-def _similar_movies(movie, limit=8):
+def _similar_movies(movie, limit=8, profile=None):
     """Films similaires — même requête que ``main.movie_detail`` (page player)."""
     genre_ids = [g.id for g in movie.genres]
 
-    return Movie.query.filter(
+    fetch_limit = limit * 3 if (profile is not None and profile.is_kid) else limit
+    similar = Movie.query.filter(
         Movie.id != movie.id,
         Movie.is_published == True,
         Movie.genres.any(Genre.id.in_(genre_ids))
-    ).order_by(Movie.rating.desc()).limit(limit).all()
+    ).order_by(Movie.rating.desc()).limit(fetch_limit).all()
+    return filter_movies_for_profile(similar, profile)[:limit]
 
 
 def _movie_episodes(movie):
@@ -146,6 +181,11 @@ def get_movie_by_slug(slug):
     """
     movie = Movie.query.filter_by(slug=slug, is_published=True).first_or_404()
 
+    # Filtrage enfant côté serveur : classification d'âge du profil actif.
+    profile = _active_profile()
+    if is_kid_blocked(profile, movie):
+        return jsonify({'status': 'error', 'message': KID_BLOCKED_MESSAGE}), 403
+
     # Incrémenter les vues (comme la page et le détail par id)
     movie.views_count += 1
     db.session.commit()
@@ -155,12 +195,11 @@ def get_movie_by_slug(slug):
     # absent de to_dict(detail=True) : ajouté en lecture seule ici.
     data['video_file'] = movie.video_file
     data['episodes'] = _movie_episodes(movie)
-    data['similar_movies'] = [m.to_dict() for m in _similar_movies(movie)]
+    data['similar_movies'] = [m.to_dict() for m in _similar_movies(movie, profile=profile)]
 
-    user_id = get_auth_user_id()
     data['in_watchlist'] = (
-        Watchlist.query.filter_by(user_id=user_id, movie_id=movie.id).first() is not None
-        if user_id else False
+        Watchlist.query.filter_by(profile_id=profile.id, movie_id=movie.id).first() is not None
+        if profile is not None else False
     )
 
     if not _may_access_media(movie):
@@ -171,8 +210,8 @@ def get_movie_by_slug(slug):
     # Reprise de lecture de l'utilisateur courant (secondes + épisode).
     data['resume_position_seconds'] = 0
     data['resume_episode_id'] = None
-    if user_id:
-        history = WatchHistory.query.filter_by(user_id=user_id, movie_id=movie.id).first()
+    if profile is not None:
+        history = WatchHistory.query.filter_by(profile_id=profile.id, movie_id=movie.id).first()
         if history and history.position_seconds:
             data['resume_position_seconds'] = float(history.position_seconds)
             data['resume_episode_id'] = history.episode_id
@@ -184,6 +223,9 @@ def get_movie_by_slug(slug):
 def get_movie(movie_id):
     """Récupère les détails d'un film."""
     movie = get_object_or_404(Movie, movie_id)
+
+    if is_kid_blocked(_active_profile(), movie):
+        return jsonify({'status': 'error', 'message': KID_BLOCKED_MESSAGE}), 403
 
     # Incrémenter les vues
     movie.views_count += 1
@@ -203,8 +245,12 @@ def get_similar_movies(movie_id):
     """Films similaires à un film — même requête que la page player."""
     movie = get_object_or_404(Movie, movie_id)
     limit = request.args.get('limit', 8, type=int)
+    profile = _active_profile()
 
-    similar = _similar_movies(movie, limit=limit)
+    if is_kid_blocked(profile, movie):
+        return jsonify({'status': 'error', 'message': KID_BLOCKED_MESSAGE}), 403
+
+    similar = _similar_movies(movie, limit=limit, profile=profile)
 
     return jsonify({
         'status': 'success',
@@ -278,18 +324,22 @@ def add_review(movie_id):
 @movies_api.route('/<int:movie_id>/watchlist', methods=['POST'])
 @session_or_jwt_required
 def toggle_watchlist(movie_id):
-    """Ajoute ou retire un film de la watchlist."""
+    """Ajoute ou retire un film de la watchlist du profil actif."""
     user_id = get_auth_user_id()
-    get_object_or_404(Movie, movie_id)
+    movie = get_object_or_404(Movie, movie_id)
+    profile = get_active_profile(get_auth_user())
 
-    existing = Watchlist.query.filter_by(user_id=user_id, movie_id=movie_id).first()
+    if is_kid_blocked(profile, movie):
+        return jsonify({'status': 'error', 'message': KID_BLOCKED_MESSAGE}), 403
+
+    existing = Watchlist.query.filter_by(profile_id=profile.id, movie_id=movie_id).first()
 
     if existing:
         db.session.delete(existing)
         db.session.commit()
         return jsonify({'status': 'success', 'message': 'Retiré de la liste', 'in_watchlist': False}), 200
 
-    watchlist_item = Watchlist(user_id=user_id, movie_id=movie_id)
+    watchlist_item = Watchlist(user_id=user_id, profile_id=profile.id, movie_id=movie_id)
     db.session.add(watchlist_item)
     db.session.commit()
 
@@ -299,8 +349,14 @@ def toggle_watchlist(movie_id):
 @movies_api.route('/<int:movie_id>/progress', methods=['POST'])
 @session_or_jwt_required
 def update_progress(movie_id):
-    """Met à jour la progression de visionnage (pourcentage + position en secondes)."""
+    """Met à jour la progression du profil actif (pourcentage + secondes)."""
     user_id = get_auth_user_id()
+    movie = get_object_or_404(Movie, movie_id)
+    profile = get_active_profile(get_auth_user())
+
+    if is_kid_blocked(profile, movie):
+        return jsonify({'status': 'error', 'message': KID_BLOCKED_MESSAGE}), 403
+
     data = request.get_json(silent=True) or {}
     progress = data.get('progress', 0)
 
@@ -319,7 +375,7 @@ def update_progress(movie_id):
             valid_episode_id = episode.id
 
     history = WatchHistory.query.filter_by(
-        user_id=user_id, movie_id=movie_id
+        profile_id=profile.id, movie_id=movie_id
     ).first()
 
     if history:
@@ -332,6 +388,7 @@ def update_progress(movie_id):
     else:
         history = WatchHistory(
             user_id=user_id,
+            profile_id=profile.id,
             movie_id=movie_id,
             progress=progress,
             position_seconds=position_seconds or 0,

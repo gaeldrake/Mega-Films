@@ -78,7 +78,7 @@ export function initLoginPage(signal?: AbortSignal): void {
       initNotifications();
       connectNotificationSSE();
       setTimeout(() => {
-        if (!signal?.aborted) spaNavigate("/");
+        if (!signal?.aborted) spaNavigate("/profiles");
       }, 1000);
     } catch (error) {
       showToast(errorMessage(error, "Erreur serveur"), "error");
@@ -113,7 +113,7 @@ export function initLoginPage(signal?: AbortSignal): void {
       initNotifications();
       connectNotificationSSE();
       setTimeout(() => {
-        if (!signal?.aborted) spaNavigate("/");
+        if (!signal?.aborted) spaNavigate("/profiles");
       }, 1500);
     } catch (error) {
       showToast(errorMessage(error, "Erreur serveur"), "error");

@@ -50,6 +50,7 @@ const ROUTES: readonly Route[] = [
   { pattern: /^\/music$/, loader: (): Promise<PageModule> => import("./pages/music") as Promise<PageModule> },
   { pattern: /^\/pricing$/, loader: (): Promise<PageModule> => import("./pages/pricing") as Promise<PageModule> },
   { pattern: /^\/profile$/, loader: (): Promise<PageModule> => import("./pages/profile") as Promise<PageModule> },
+  { pattern: /^\/profiles$/, loader: (): Promise<PageModule> => import("./pages/profiles") as Promise<PageModule> },
   { pattern: /^\/auth\/login$/, loader: (): Promise<PageModule> => import("./pages/login") as Promise<PageModule> },
   {
     pattern: /^\/auth\/reset-password\/[^/]+$/,

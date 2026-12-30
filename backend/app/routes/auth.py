@@ -12,6 +12,7 @@ from ..services.email_service import EmailService
 from ..models import User
 from ..extensions import db, limiter
 from ..middleware.decorators import session_or_jwt_required, get_auth_user
+from ..profile_utils import clear_active_profile, ensure_default_profile
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -42,6 +43,7 @@ def api_register():
     # Générer les tokens + ouvrir la session navigateur (cohérence login/register)
     access_token, refresh_token, _ = AuthService.login(email, password)
     login_user(user)
+    ensure_default_profile(user)
 
     response = jsonify({
         'status': 'success',
@@ -78,6 +80,7 @@ def api_login():
 
     # Login Flask-Login pour les sessions de pages
     login_user(user, remember=remember)
+    ensure_default_profile(user)
 
     response = jsonify({
         'status': 'success',
@@ -106,6 +109,7 @@ def api_logout():
     except Exception:
         pass  # session seule : rien à révoquer côté JWT
 
+    clear_active_profile()
     logout_user()
     response = jsonify({'status': 'success', 'message': 'Déconnecté'})
     unset_jwt_cookies(response)

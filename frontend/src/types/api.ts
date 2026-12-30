@@ -675,3 +675,41 @@ export interface AdminSettingsResponse {
     mail_default_sender?: string;
   };
 }
+
+// ---------------------------------------------------------------- profils
+
+/** Profil de visionnage — `Profile.to_dict()` (app/models.py, étape 5). */
+export interface ViewingProfile {
+  id: number;
+  user_id: number;
+  name: string;
+  avatar: string | null;
+  is_kid: boolean;
+  is_default: boolean;
+  created_at: string | null;
+}
+
+/** `GET /api/users/profiles` → profils + actif + limite du plan. */
+export interface ProfilesResponse {
+  status: string;
+  data: {
+    profiles: ViewingProfile[];
+    active_profile_id: number | null;
+    limit: number;
+    plan: string;
+  };
+}
+
+/** `POST/PUT /api/users/profiles[...]` → le profil créé/modifié. */
+export interface ViewingProfileResponse {
+  status: string;
+  data: ViewingProfile;
+}
+
+/** `POST /api/users/profiles/<id>/select` → profil actif. */
+export interface SelectProfileResponse {
+  status: string;
+  data: {
+    active_profile: ViewingProfile;
+  };
+}

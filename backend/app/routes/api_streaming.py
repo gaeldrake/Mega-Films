@@ -5,9 +5,20 @@ import re
 from flask import Blueprint, request, Response, send_file, jsonify, current_app
 from ..models import Episode, Movie, Track
 from ..middleware.decorators import get_auth_user
+from ..profile_utils import get_active_profile, is_kid_blocked
 from ..utils.helpers import get_object_or_404
 
 streaming_api = Blueprint('streaming_api', __name__)
+
+KID_BLOCKED_MESSAGE = "Ce contenu n'est pas accessible avec un profil enfant."
+
+
+def _kid_blocked(movie):
+    """True si le profil actif est un profil enfant et que le titre est trop âgé."""
+    user = get_auth_user()
+    if user is None:
+        return False
+    return is_kid_blocked(get_active_profile(user), movie)
 
 
 @streaming_api.route('/video/<int:movie_id>', methods=['GET'])
@@ -23,6 +34,9 @@ def stream_video(movie_id):
         user = get_auth_user()
         if not user or not user.is_premium:
             return jsonify({'status': 'error', 'message': 'Contenu Premium'}), 403
+
+    if _kid_blocked(movie):
+        return jsonify({'status': 'error', 'message': KID_BLOCKED_MESSAGE}), 403
 
     if not movie.video_file:
         return jsonify({'status': 'error', 'message': 'Vidéo non disponible'}), 404
@@ -47,6 +61,9 @@ def stream_episode(episode_id):
         user = get_auth_user()
         if not user or not user.is_premium:
             return jsonify({'status': 'error', 'message': 'Contenu Premium'}), 403
+
+    if _kid_blocked(series):
+        return jsonify({'status': 'error', 'message': KID_BLOCKED_MESSAGE}), 403
 
     if not episode.video_file:
         return jsonify({'status': 'error', 'message': 'Vidéo non disponible'}), 404
@@ -74,6 +91,9 @@ def stream_subtitle(movie_id, lang):
         user = get_auth_user()
         if not user or not user.is_premium:
             return jsonify({'status': 'error', 'message': 'Contenu Premium'}), 403
+
+    if _kid_blocked(movie):
+        return jsonify({'status': 'error', 'message': KID_BLOCKED_MESSAGE}), 403
 
     declared = [code.strip().lower() for code in (movie.subtitles or '').split(',') if code.strip()]
     if lang.lower() not in declared:
