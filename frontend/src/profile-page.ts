@@ -180,7 +180,7 @@ function renderPayments(payments: Payment[]): void {
 
   container.innerHTML =
     payments.length > 0
-      ? `<div style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius-lg);overflow:hidden;">
+      ? `<div style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius-lg);overflow-x:auto;">
                 <table style="width:100%;border-collapse:collapse;">
                     <thead>
                         <tr style="border-bottom:var(--border-width) solid var(--border);">

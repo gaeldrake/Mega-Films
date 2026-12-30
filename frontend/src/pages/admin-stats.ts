@@ -60,7 +60,7 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
   </div>
 </div>
 
-<div style="display:grid;grid-template-columns:2fr 1fr;gap:var(--space-20);margin-bottom:20px;">
+<div class="admin-split-grid" style="margin-bottom:var(--space-20);">
 
   <!-- Activité journalière simulée -->
   <div class="chart-card">
@@ -82,7 +82,7 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
     <h3 style="margin-bottom:20px;"><i class="fas fa-users" style="color:var(--warning);margin-right:8px;"></i>Répartition utilisateurs</h3>
     <div id="planDistribution"></div>
 
-    <div style="margin-top:20px;padding-top:16px;border-top:var(--border-width) solid var(--border);display:grid;grid-template-columns:1fr 1fr;gap:var(--space-10);">
+    <div style="margin-top:20px;padding-top:16px;border-top:var(--border-width) solid var(--border);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:var(--space-10);">
       <div style="text-align:center;">
         <div style="font-size:var(--font-size-xl);font-weight:800;font-family:var(--font-display);color:var(--primary-light);" id="sideMovies">0</div>
         <div style="font-size:var(--font-size-2xs);color:var(--text-muted);">Films</div>
@@ -96,7 +96,7 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
 </div>
 
 <!-- Top Content -->
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-20);">
+<div class="admin-duo-grid">
 
   <div class="table-card">
     <div class="table-header">

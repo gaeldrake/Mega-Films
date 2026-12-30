@@ -318,6 +318,13 @@ export function initAdminPage(signal?: AbortSignal): () => void {
   initAdminTheme();
 
   byId("sidebarToggle")?.addEventListener("click", toggleSidebar);
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 768) {
+      byId("adminSidebar")?.classList.remove("open");
+      const ov: HTMLElement | null = byId("sidebarOverlay");
+      if (ov) ov.style.display = "none";
+    }
+  }, { signal });
   byId("sidebarOverlay")?.addEventListener("click", toggleSidebar);
 
   document.querySelector("[data-admin-theme]")?.addEventListener("click", toggleAdminTheme);

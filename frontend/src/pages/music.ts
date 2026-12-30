@@ -70,7 +70,7 @@ const HTML = `<section class="catalog-page">
             <h3 style="margin-bottom:24px;">
                 <i class="fas fa-list" style="color:var(--accent);margin-right:8px;"></i> Liste des pistes
             </h3>
-            <div style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius-lg);overflow:hidden;">
+            <div style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius-lg);overflow-x:auto;">
                 <table style="width:100%;border-collapse:collapse;">
                     <thead>
                         <tr style="border-bottom:var(--border-width) solid var(--border);">

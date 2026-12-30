@@ -86,7 +86,7 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
   </a>
 </div>
 
-<div style="display:grid;grid-template-columns:2fr 1fr;gap:var(--space-20);align-items:start;">
+<div class="admin-split-grid">
 
   <!-- Derniers inscrits -->
   <div class="table-card">
