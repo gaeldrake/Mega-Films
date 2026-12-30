@@ -85,6 +85,13 @@ export interface MovieDetail extends Movie {
   release_date: string | null;
   votes_count: number | null;
   created_at: string;
+  /** Présents sur `GET /api/movies/by-slug/<slug>` uniquement. */
+  episodes?: Episode[];
+  similar_movies?: Movie[];
+  in_watchlist?: boolean;
+  /** Reprise de lecture (by-slug, utilisateur connecté). */
+  resume_position_seconds?: number;
+  resume_episode_id?: number | null;
 }
 
 /** Épisode de série — `Episode.to_dict()` (app/models.py). */
@@ -96,6 +103,7 @@ export interface Episode {
   description: string | null;
   duration: number | null;
   thumbnail: string | null;
+  video_file?: string | null;
 }
 
 /** Piste musicale (vue liste) — `Track.to_dict()` (app/models.py). */
@@ -537,6 +545,8 @@ export interface WatchlistListResponse {
 /** Entrée de `GET /api/users/history` — `{progress, watched_at, type?, item?}`. */
 export interface HistoryListItem {
   progress: number;
+  position_seconds?: number;
+  episode_id?: number | null;
   watched_at: string | null;
   type?: string;
   item?: Movie | Track;
@@ -663,5 +673,43 @@ export interface AdminSettingsResponse {
     reviews: number;
     contact_email?: string;
     mail_default_sender?: string;
+  };
+}
+
+// ---------------------------------------------------------------- profils
+
+/** Profil de visionnage — `Profile.to_dict()` (app/models.py, étape 5). */
+export interface ViewingProfile {
+  id: number;
+  user_id: number;
+  name: string;
+  avatar: string | null;
+  is_kid: boolean;
+  is_default: boolean;
+  created_at: string | null;
+}
+
+/** `GET /api/users/profiles` → profils + actif + limite du plan. */
+export interface ProfilesResponse {
+  status: string;
+  data: {
+    profiles: ViewingProfile[];
+    active_profile_id: number | null;
+    limit: number;
+    plan: string;
+  };
+}
+
+/** `POST/PUT /api/users/profiles[...]` → le profil créé/modifié. */
+export interface ViewingProfileResponse {
+  status: string;
+  data: ViewingProfile;
+}
+
+/** `POST /api/users/profiles/<id>/select` → profil actif. */
+export interface SelectProfileResponse {
+  status: string;
+  data: {
+    active_profile: ViewingProfile;
   };
 }

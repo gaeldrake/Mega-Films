@@ -13,6 +13,8 @@ import { initLiveChatPage } from "./chat";
 import { spaReload } from "./nav";
 import { initPlayerPage, initVideoQualitySelector } from "./player";
 import { bindMovieCards } from "./recommendations";
+import { showToast } from "./ui";
+import { initVideoControls } from "./video-controls";
 import type { PageContext } from "./router";
 import { setTextById, setVisibleById } from "./shell";
 import type { Episode, Genre, Movie, MovieDetail, Review, UserPrivate } from "./types/api";
@@ -64,47 +66,114 @@ function posterUrl(raw: string | null, id: number): string {
   return safeUrl(value.startsWith("uploads/") ? `${API_BASE}/static/${value}` : value);
 }
 
+let currentEpisodeId: number | null = null;
+
+function playableEpisodes(movie: PlayerDetail): Episode[] {
+  return movie.episodes.filter((episode: Episode) => !!episode.video_file);
+}
+
+function nextPlayableEpisode(movie: PlayerDetail): Episode | null {
+  const list: Episode[] = playableEpisodes(movie);
+  if (list.length === 0) return null;
+  if (currentEpisodeId === null) return list[0];
+  const idx: number = list.findIndex((episode: Episode) => episode.id === currentEpisodeId);
+  return idx >= 0 && idx + 1 < list.length ? list[idx + 1] : null;
+}
+
+function episodeLabel(episode: Episode): string {
+  return `S${episode.season} E${episode.episode_number} — ${episode.title}`;
+}
+
+function markActiveEpisode(): void {
+  document.querySelectorAll<HTMLElement>(".episode-row").forEach((row: HTMLElement) => {
+    row.classList.toggle(
+      "is-active-episode",
+      currentEpisodeId !== null && Number(row.dataset.episodeId) === currentEpisodeId,
+    );
+  });
+}
+
+/** Charge une source (film ou épisode) dans le lecteur, avec reprise si demandé. */
+function playSource(
+  movie: PlayerDetail,
+  path: string,
+  episodeId: number | null,
+  resumeSeconds: number,
+  autoplay: boolean,
+): void {
+  const video: HTMLVideoElement | null = byId<HTMLVideoElement>("videoPlayer");
+  const source: HTMLSourceElement | null = byId<HTMLSourceElement>("videoSource");
+  if (!video || !source) return;
+  currentEpisodeId = episodeId;
+  video.dataset.movieId = String(movie.id);
+  video.dataset.sourceUrl = path;
+  if (resumeSeconds > 0) video.dataset.resumeSeconds = String(resumeSeconds);
+  else delete video.dataset.resumeSeconds;
+  source.src = apiUrl(path);
+  source.removeAttribute("type");
+  video.load();
+  markActiveEpisode();
+  if (autoplay) void video.play().catch(() => undefined);
+}
+
+function loadEpisode(movie: PlayerDetail, episode: Episode, autoplay: boolean): void {
+  const resume: number =
+    episode.id === (movie.resume_episode_id ?? null) ? (movie.resume_position_seconds ?? 0) : 0;
+  playSource(movie, `/api/stream/episode/${episode.id}`, episode.id, resume, autoplay);
+}
+
 function renderVideoBranch(movie: PlayerDetail, user: UserPrivate | null): void {
   const locked: boolean =
     movie.access_type === "premium" && !(user?.is_premium ?? false);
+  const playable: Episode[] = playableEpisodes(movie);
+  const hasVideo: boolean = !!movie.video_file || playable.length > 0;
 
   setVisibleById("premiumLockedBlock", locked);
-  setVisibleById("videoBlock", !locked && !!movie.video_file);
-  setVisibleById("demoBlock", !locked && !movie.video_file);
+  setVisibleById("videoBlock", !locked && hasVideo);
+  setVisibleById("demoBlock", !locked && !hasVideo);
 
   if (locked) {
     setTextById("lockedQuality", movie.quality ?? "");
     return;
   }
 
-  if (movie.video_file) {
-    const video: HTMLVideoElement | null = byId<HTMLVideoElement>("videoPlayer");
-    if (video) video.dataset.movieId = String(movie.id);
-    const source: HTMLSourceElement | null = byId<HTMLSourceElement>("videoSource");
-    if (source) source.src = apiUrl(`/api/stream/video/${movie.id}`);
-
-    const selector: HTMLElement | null = byId("qualitySelector");
-    if (selector) {
-      const labels: string[] = ["Auto"];
-      if (movie.quality === "4K" || movie.quality === "FHD") labels.push("1080p");
-      if (movie.quality === "4K") labels.push("4K");
-      labels.push("720p", "480p");
-      selector.innerHTML = labels
-        .map(
-          (label: string, i: number) =>
-            `<button class="quality-btn${i === 0 ? " active" : ""}" data-quality="${escapeHtml(label)}">${escapeHtml(label)}</button>`,
-        )
-        .join("");
+  if (!hasVideo) {
+    setTextById("demoQuality", movie.quality ?? "");
+    const badge: HTMLElement | null = byId("demoAccessBadge");
+    if (badge) {
+      const premium: boolean = movie.access_type === "premium";
+      badge.className = `badge ${premium ? "badge-premium" : "badge-free"}`;
+      badge.innerHTML = premium ? '<i class="fas fa-crown"></i> Premium' : "Gratuit";
     }
     return;
   }
 
-  setTextById("demoQuality", movie.quality ?? "");
-  const badge: HTMLElement | null = byId("demoAccessBadge");
-  if (badge) {
-    const premium: boolean = movie.access_type === "premium";
-    badge.className = `badge ${premium ? "badge-premium" : "badge-free"}`;
-    badge.innerHTML = premium ? '<i class="fas fa-crown"></i> Premium' : "Gratuit";
+  const selector: HTMLElement | null = byId("qualitySelector");
+  if (selector) {
+    const labels: string[] = ["Auto"];
+    if (movie.quality === "4K" || movie.quality === "FHD") labels.push("1080p");
+    if (movie.quality === "4K") labels.push("4K");
+    labels.push("720p", "480p");
+    selector.innerHTML = labels
+      .map(
+        (label: string, i: number) =>
+          `<button class="quality-btn${i === 0 ? " active" : ""}" data-quality="${escapeHtml(label)}">${escapeHtml(label)}</button>`,
+      )
+      .join("");
+  }
+
+  // Source initiale : reprise sur l'épisode marqué, sinon le fichier du
+  // film, sinon le premier épisode jouable.
+  const resumeEpisode: Episode | undefined = playable.find(
+    (episode: Episode) => episode.id === (movie.resume_episode_id ?? null),
+  );
+  if (resumeEpisode) {
+    loadEpisode(movie, resumeEpisode, false);
+  } else if (movie.video_file) {
+    const resume: number = movie.resume_episode_id ? 0 : (movie.resume_position_seconds ?? 0);
+    playSource(movie, `/api/stream/video/${movie.id}`, null, resume, false);
+  } else if (playable[0]) {
+    loadEpisode(movie, playable[0], false);
   }
 }
 
@@ -186,7 +255,7 @@ function episodeRow(episode: Episode): string {
     ? `<span style="color:var(--text-muted);font-size:var(--font-size-xs);">${escapeHtml(episode.duration)}min</span>`
     : "";
   return `
-            <div class="episode-row" style="display:flex;align-items:center;gap:var(--space-16);padding:var(--space-14) var(--space-20);border-bottom:var(--border-width) solid rgba(255,255,255,0.03);cursor:pointer;transition:var(--transition);">
+            <div class="episode-row" tabindex="0" data-episode-id="${escapeHtml(episode.id)}" style="display:flex;align-items:center;gap:var(--space-16);padding:var(--space-14) var(--space-20);border-bottom:var(--border-width) solid rgba(255,255,255,0.03);cursor:pointer;transition:var(--transition);">
               <div style="width:44px;text-align:center;color:var(--text-muted);font-weight:700;font-size:var(--font-size-xs);">S${escapeHtml(episode.season)}<br>E${escapeHtml(episode.episode_number)}</div>
               ${thumb}
               <div style="flex:1;">
@@ -331,12 +400,51 @@ export async function mountPage(ctx: PageContext): Promise<(() => void) | void> 
     renderMeta(movie);
     renderActions(movie, currentUser);
     renderEpisodes(movie);
+    markActiveEpisode();
+
+    // Clic (ou Entrée/Espace) sur un épisode : chargement dans le lecteur.
+    const activateEpisode = (row: HTMLElement): void => {
+      const episode: Episode | undefined = movie.episodes.find(
+        (x: Episode) => x.id === Number(row.dataset.episodeId),
+      );
+      if (!episode) return;
+      if (!episode.video_file) {
+        showToast("Cet épisode n'est pas encore disponible.", "info");
+        return;
+      }
+      loadEpisode(movie, episode, true);
+    };
+    byId("episodesList")?.addEventListener("click", (e: MouseEvent) => {
+      const row: HTMLElement | null = (e.target as HTMLElement).closest<HTMLElement>(".episode-row");
+      if (row) activateEpisode(row);
+    });
+    byId("episodesList")?.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const row: HTMLElement | null = (e.target as HTMLElement).closest<HTMLElement>(".episode-row");
+      if (!row || e.target !== row) return;
+      e.preventDefault();
+      activateEpisode(row);
+    });
+
     renderRatingStars();
     renderSimilar(movie.similar_movies);
 
     // Liaisons propres à la page, une fois les data-* définitifs en place.
     initPlayerPage(ctx.signal);
     initVideoQualitySelector();
+    initVideoControls(ctx.signal, {
+      getMovieId: (): number => movie.id,
+      getEpisodeId: (): number | null => currentEpisodeId,
+      getNextEpisodeLabel: (): string | null => {
+        const next: Episode | null = nextPlayableEpisode(movie);
+        return next ? episodeLabel(next) : null;
+      },
+      onNextEpisode: (): void => {
+        const next: Episode | null = nextPlayableEpisode(movie);
+        if (next) loadEpisode(movie, next, true);
+      },
+      subtitleLanguages: movie.subtitles,
+    });
     chatCleanup = initLiveChatPage(ctx.signal);
 
     try {

@@ -1,7 +1,8 @@
 """API de recommandations personnalisées — Flask-Login (session cookie)."""
 
 from flask import Blueprint, request, jsonify
-from ..middleware.decorators import get_auth_user_id, session_or_jwt_required
+from ..middleware.decorators import get_auth_user, get_auth_user_id, session_or_jwt_required
+from ..profile_utils import filter_movies_for_profile, get_active_profile
 from ..models import Movie, Track, WatchHistory, Genre
 from ..extensions import db
 
@@ -19,7 +20,8 @@ def recommend_movies():
     user_id = _current_user_id()
 
     if user_id:
-        movies = _personalized_movie_recommendations(user_id, limit, exclude_id=movie_id)
+        profile = get_active_profile(get_auth_user())
+        movies = _personalized_movie_recommendations(user_id, limit, exclude_id=movie_id, profile=profile)
     elif movie_id:
         movies = _similar_movies(movie_id, limit)
     else:
@@ -38,7 +40,7 @@ def recommend_tracks():
     user_id = _current_user_id()
 
     if user_id:
-        tracks = _personalized_track_recommendations(user_id, limit)
+        tracks = _personalized_track_recommendations(user_id, limit, profile=get_active_profile(get_auth_user()))
     else:
         tracks = Track.query.filter_by(
             is_published=True, is_trending=True
@@ -53,8 +55,9 @@ def for_you():
     user_id = get_auth_user_id()
     limit = request.args.get('limit', 8, type=int)
 
-    movies = _personalized_movie_recommendations(user_id, limit // 2)
-    tracks = _personalized_track_recommendations(user_id, limit // 2)
+    profile = get_active_profile(get_auth_user())
+    movies = _personalized_movie_recommendations(user_id, limit // 2, profile=profile)
+    tracks = _personalized_track_recommendations(user_id, limit // 2, profile=profile)
     reasons = _generate_reasons()
 
     return jsonify({
@@ -69,7 +72,11 @@ def for_you():
 
 @recommendations_api.route('/trending', methods=['GET'])
 def global_trending():
-    movies = Movie.query.filter_by(is_published=True, is_trending=True).order_by(Movie.views_count.desc()).limit(6).all()
+    profile = get_active_profile(get_auth_user()) if get_auth_user_id() else None
+    movies = filter_movies_for_profile(
+        Movie.query.filter_by(is_published=True, is_trending=True).order_by(Movie.views_count.desc()).limit(18).all(),
+        profile,
+    )[:6]
     tracks = Track.query.filter_by(is_published=True, is_trending=True).order_by(Track.play_count.desc()).limit(6).all()
     return jsonify({'status': 'success', 'data': {'movies': [m.to_dict() for m in movies], 'tracks': [t.to_dict() for t in tracks]}}), 200
 
@@ -77,16 +84,24 @@ def global_trending():
 @recommendations_api.route('/new-releases', methods=['GET'])
 def new_releases():
     limit = request.args.get('limit', 12, type=int)
-    movies = Movie.query.filter_by(is_published=True).order_by(Movie.created_at.desc()).limit(limit).all()
+    profile = get_active_profile(get_auth_user()) if get_auth_user_id() else None
+    movies = filter_movies_for_profile(
+        Movie.query.filter_by(is_published=True).order_by(Movie.created_at.desc()).limit(limit * 3).all(),
+        profile,
+    )[:limit]
     tracks = Track.query.filter_by(is_published=True).order_by(Track.created_at.desc()).limit(limit).all()
     return jsonify({'status': 'success', 'data': {'movies': [m.to_dict() for m in movies], 'tracks': [t.to_dict() for t in tracks]}}), 200
 
 
 # ===== ALGORITHMES =====
 
-def _personalized_movie_recommendations(user_id, limit, exclude_id=None):
+def _personalized_movie_recommendations(user_id, limit, exclude_id=None, profile=None):
+    history_filter = (
+        WatchHistory.profile_id == profile.id if profile is not None
+        else WatchHistory.user_id == user_id
+    )
     watched = db.session.query(WatchHistory.movie_id).filter(
-        WatchHistory.user_id == user_id,
+        history_filter,
         WatchHistory.movie_id.isnot(None),
         WatchHistory.progress > 30,
     ).all()
@@ -107,16 +122,21 @@ def _personalized_movie_recommendations(user_id, limit, exclude_id=None):
                 Movie.id.notin_(watched_ids),
                 Movie.genres.any(Genre.id.in_(genre_ids)),
             ).order_by(Movie.rating.desc())
-            results = q.limit(limit).all()
+            fetch_limit = limit * 3 if (profile is not None and profile.is_kid) else limit
+            results = filter_movies_for_profile(q.limit(fetch_limit).all(), profile)[:limit]
             if len(results) >= limit:
                 return results
 
-    return _trending_movies(limit, exclude_ids=watched_ids)
+    return _trending_movies(limit, exclude_ids=watched_ids, profile=profile)
 
 
-def _personalized_track_recommendations(user_id, limit):
+def _personalized_track_recommendations(user_id, limit, profile=None):
+    history_filter = (
+        WatchHistory.profile_id == profile.id if profile is not None
+        else WatchHistory.user_id == user_id
+    )
     listened = db.session.query(WatchHistory.track_id).filter(
-        WatchHistory.user_id == user_id,
+        history_filter,
         WatchHistory.track_id.isnot(None),
     ).all()
     listened_ids = [r[0] for r in listened if r[0]]
@@ -147,11 +167,14 @@ def _similar_movies(movie_id, limit):
     ).order_by(Movie.rating.desc()).limit(limit).all()
 
 
-def _trending_movies(limit, exclude_ids=None):
+def _trending_movies(limit, exclude_ids=None, profile=None):
     q = Movie.query.filter_by(is_published=True, is_trending=True)
     if exclude_ids:
         q = q.filter(Movie.id.notin_(exclude_ids))
-    return q.order_by(Movie.views_count.desc()).limit(limit).all()
+    q = q.order_by(Movie.views_count.desc())
+    if profile is not None and profile.is_kid:
+        return filter_movies_for_profile(q.all(), profile)[:limit]
+    return q.limit(limit).all()
 
 
 def _generate_reasons():

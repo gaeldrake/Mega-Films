@@ -68,6 +68,7 @@ class User(UserMixin, db.Model):
     watch_history = db.relationship('WatchHistory', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     playlists = db.relationship('Playlist', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     payments = db.relationship('Payment', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    profiles = db.relationship('Profile', backref='user', cascade='all, delete-orphan', order_by='Profile.id')
 
     def set_password(self, password):
         self.password_hash = bcrypt.hashpw(
@@ -117,6 +118,43 @@ class User(UserMixin, db.Model):
 
     def __repr__(self):
         return f'<User {self.username}>'
+
+
+# ===== PROFILS DE VISIONNAGE =====
+
+class Profile(db.Model):
+    """Profil d'un utilisateur (écran « Qui regarde ? »).
+
+    Chaque profil possède sa liste, son historique et sa progression.
+    ``is_kid`` restreint le catalogue aux classifications d'âge <= PG,
+    appliqué côté serveur (voir ``app.profile_utils``).
+    """
+    __tablename__ = 'profiles'
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
+    name = db.Column(db.String(60), nullable=False)
+    avatar = db.Column(db.String(255), default='🙂')
+    is_kid = db.Column(db.Boolean, default=False, nullable=False)
+    is_default = db.Column(db.Boolean, default=False, nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow)
+
+    watchlist_items = db.relationship('Watchlist', backref='profile', cascade='all, delete-orphan', lazy='dynamic')
+    history_items = db.relationship('WatchHistory', backref='profile', cascade='all, delete-orphan', lazy='dynamic')
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'user_id': self.user_id,
+            'name': self.name,
+            'avatar': self.avatar,
+            'is_kid': bool(self.is_kid),
+            'is_default': bool(self.is_default),
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+        }
+
+    def __repr__(self):
+        return f'<Profile {self.name} (user {self.user_id})>'
 
 
 # ===== MOVIES =====
@@ -268,6 +306,7 @@ class Episode(db.Model):
             'title': self.title,
             'description': self.description,
             'duration': self.duration,
+            'video_file': self.video_file,
             'thumbnail': self.thumbnail,
         }
 
@@ -420,6 +459,7 @@ class Watchlist(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    profile_id = db.Column(db.Integer, db.ForeignKey('profiles.id'), nullable=False, index=True)
     movie_id = db.Column(db.Integer, db.ForeignKey('movies.id'), nullable=True)
     track_id = db.Column(db.Integer, db.ForeignKey('tracks.id'), nullable=True)
     created_at = db.Column(db.DateTime, default=utcnow)
@@ -428,8 +468,8 @@ class Watchlist(db.Model):
     track = db.relationship('Track', backref='in_watchlists')
 
     __table_args__ = (
-        db.UniqueConstraint('user_id', 'movie_id', name='unique_user_movie'),
-        db.UniqueConstraint('user_id', 'track_id', name='unique_user_track'),
+        db.UniqueConstraint('profile_id', 'movie_id', name='unique_profile_movie'),
+        db.UniqueConstraint('profile_id', 'track_id', name='unique_profile_track'),
     )
 
 
@@ -467,10 +507,14 @@ class WatchHistory(db.Model):
     movie_id = db.Column(db.Integer, db.ForeignKey('movies.id'), nullable=True)
     track_id = db.Column(db.Integer, db.ForeignKey('tracks.id'), nullable=True)
     progress = db.Column(db.Float, default=0)  # pourcentage 0-100
+    position_seconds = db.Column(db.Float, default=0)  # dernière position lue, en secondes
+    episode_id = db.Column(db.Integer, db.ForeignKey('episodes.id'), nullable=True)
+    profile_id = db.Column(db.Integer, db.ForeignKey('profiles.id'), nullable=False, index=True)
     watched_at = db.Column(db.DateTime, default=utcnow)
 
     movie = db.relationship('Movie')
     track = db.relationship('Track')
+    episode = db.relationship('Episode')
 
 
 class Playlist(db.Model):

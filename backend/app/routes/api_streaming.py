@@ -3,11 +3,22 @@
 import os
 import re
 from flask import Blueprint, request, Response, send_file, jsonify, current_app
-from ..models import Movie, Track
+from ..models import Episode, Movie, Track
 from ..middleware.decorators import get_auth_user
+from ..profile_utils import get_active_profile, is_kid_blocked
 from ..utils.helpers import get_object_or_404
 
 streaming_api = Blueprint('streaming_api', __name__)
+
+KID_BLOCKED_MESSAGE = "Ce contenu n'est pas accessible avec un profil enfant."
+
+
+def _kid_blocked(movie):
+    """True si le profil actif est un profil enfant et que le titre est trop âgé."""
+    user = get_auth_user()
+    if user is None:
+        return False
+    return is_kid_blocked(get_active_profile(user), movie)
 
 
 @streaming_api.route('/video/<int:movie_id>', methods=['GET'])
@@ -24,6 +35,9 @@ def stream_video(movie_id):
         if not user or not user.is_premium:
             return jsonify({'status': 'error', 'message': 'Contenu Premium'}), 403
 
+    if _kid_blocked(movie):
+        return jsonify({'status': 'error', 'message': KID_BLOCKED_MESSAGE}), 403
+
     if not movie.video_file:
         return jsonify({'status': 'error', 'message': 'Vidéo non disponible'}), 404
 
@@ -32,6 +46,64 @@ def stream_video(movie_id):
         return jsonify({'status': 'error', 'message': 'Fichier non trouvé'}), 404
 
     return _stream_file(file_path, 'video/mp4')
+
+
+@streaming_api.route('/episode/<int:episode_id>', methods=['GET'])
+def stream_episode(episode_id):
+    """Stream un épisode de série (mêmes contrôles que le film parent)."""
+    episode = get_object_or_404(Episode, episode_id)
+    series = episode.series
+
+    if not series or not series.is_published:
+        return jsonify({'status': 'error', 'message': 'Contenu non disponible'}), 404
+
+    if series.access_type == 'premium':
+        user = get_auth_user()
+        if not user or not user.is_premium:
+            return jsonify({'status': 'error', 'message': 'Contenu Premium'}), 403
+
+    if _kid_blocked(series):
+        return jsonify({'status': 'error', 'message': KID_BLOCKED_MESSAGE}), 403
+
+    if not episode.video_file:
+        return jsonify({'status': 'error', 'message': 'Vidéo non disponible'}), 404
+
+    file_path = _safe_static_path(episode.video_file)
+    if not file_path:
+        return jsonify({'status': 'error', 'message': 'Fichier non trouvé'}), 404
+
+    return _stream_file(file_path, 'video/mp4')
+
+
+@streaming_api.route('/subtitle/<int:movie_id>/<lang>', methods=['GET'])
+def stream_subtitle(movie_id, lang):
+    """Fichier de sous-titres WebVTT d'un titre, s'il existe sur le serveur.
+
+    Convention : ``static/subtitles/<movie_id>/<langue>.vtt``. La langue
+    doit figurer dans les sous-titres déclarés du titre.
+    """
+    movie = get_object_or_404(Movie, movie_id)
+
+    if not movie.is_published:
+        return jsonify({'status': 'error', 'message': 'Contenu non disponible'}), 404
+
+    if movie.access_type == 'premium':
+        user = get_auth_user()
+        if not user or not user.is_premium:
+            return jsonify({'status': 'error', 'message': 'Contenu Premium'}), 403
+
+    if _kid_blocked(movie):
+        return jsonify({'status': 'error', 'message': KID_BLOCKED_MESSAGE}), 403
+
+    declared = [code.strip().lower() for code in (movie.subtitles or '').split(',') if code.strip()]
+    if lang.lower() not in declared:
+        return jsonify({'status': 'error', 'message': 'Sous-titre non disponible'}), 404
+
+    file_path = _safe_static_path(f'subtitles/{movie_id}/{lang.lower()}.vtt')
+    if not file_path:
+        return jsonify({'status': 'error', 'message': 'Sous-titre non disponible'}), 404
+
+    return send_file(file_path, mimetype='text/vtt')
 
 
 @streaming_api.route('/audio/<int:track_id>', methods=['GET'])

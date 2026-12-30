@@ -40,6 +40,7 @@ interface CatalogState {
   access: string;
   type: string;
   sort: string;
+  search: string;
 }
 
 let state: CatalogState = readStateFromUrl();
@@ -59,6 +60,7 @@ function readStateFromUrl(): CatalogState {
     access: params.get("access") ?? "",
     type: params.get("type") ?? "",
     sort: SORT_VALUES.includes(rawSort) ? rawSort : "newest",
+    search: params.get("search") ?? "",
   };
 }
 
@@ -68,6 +70,7 @@ function linkParams(page: number): URLSearchParams {
   params.set("page", String(page));
   if (state.genre) params.set("genre", state.genre);
   if (state.access) params.set("access", state.access);
+  if (state.search) params.set("search", state.search);
   params.set("sort", state.sort);
   if (state.type) params.set("type", state.type);
   return params;
@@ -84,6 +87,7 @@ function pushStateToUrl(): void {
   if (state.access) params.set("access", state.access);
   if (state.sort !== "newest") params.set("sort", state.sort);
   if (state.type) params.set("type", state.type);
+  if (state.search) params.set("search", state.search);
   const query: string = params.toString();
   window.history.pushState({}, "", query ? `/movies?${query}` : "/movies");
 }
@@ -249,6 +253,7 @@ async function loadCatalog(): Promise<void> {
     if (state.genre) params.set("genre", state.genre);
     if (state.access) params.set("access", state.access);
     if (state.type) params.set("type", state.type);
+    if (state.search) params.set("search", state.search);
     // L'option « Titre A-Z » vaut `title` dans l'URL (comme la page Jinja) ;
     // l'API attend `title_asc`.
     params.set("sort", state.sort === "title" ? "title_asc" : state.sort);
@@ -271,6 +276,12 @@ async function loadCatalog(): Promise<void> {
       bindMovieCards(grid);
     }
     if (count) count.textContent = `${moviesResponse.pagination.total} résultat(s)`;
+    const searchInfo: HTMLElement | null = byId("searchInfo");
+    if (searchInfo) {
+      searchInfo.innerHTML = state.search
+        ? `Résultats pour « ${escapeHtml(state.search)} » — <a href="/movies">effacer la recherche</a>`
+        : "";
+    }
     renderPagination(moviesResponse.pagination);
     showOnlyBlocks(moviesResponse.data.length === 0 ? "moviesEmpty" : null);
   } catch (error) {

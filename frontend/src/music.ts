@@ -39,8 +39,7 @@ export function initMusicCards(): void {
 }
 
 function bindMusicCard(card: HTMLElement): void {
-  card.addEventListener("click", (e: MouseEvent) => {
-    if (e.target instanceof Element && e.target.closest(".download-btn")) return;
+  const play = (): void => {
     const track: TrackInfo = {
       id: card.dataset.trackId,
       title: card.dataset.title,
@@ -48,6 +47,16 @@ function bindMusicCard(card: HTMLElement): void {
       cover: card.dataset.cover,
     };
     if (track.id) void playTrack(track);
+  };
+  card.addEventListener("click", (e: MouseEvent) => {
+    if (e.target instanceof Element && e.target.closest(".download-btn")) return;
+    play();
+  });
+  card.addEventListener("keydown", (e: KeyboardEvent) => {
+    if (e.target !== card) return;
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    play();
   });
 }
 
@@ -158,9 +167,9 @@ function bindDownloadBtn(btn: HTMLElement): void {
 export function trackCard(t: Track): string {
   const cover: string = safeUrl(t.cover || `https://picsum.photos/seed/t${encodeURIComponent(t.id)}/400/400`);
   return `
-    <div class="music-card" style="min-width:160px;width:160px;" data-track-id="${escapeHtml(t.id)}" data-title="${escapeHtml(t.title)}" data-artist="${escapeHtml(t.artist?.name || "")}" data-cover="${escapeHtml(t.cover || "")}">
+    <div class="music-card" style="min-width:160px;width:160px;" tabindex="0" role="button" aria-label="Écouter ${escapeHtml(t.title)}" data-track-id="${escapeHtml(t.id)}" data-title="${escapeHtml(t.title)}" data-artist="${escapeHtml(t.artist?.name || "")}" data-cover="${escapeHtml(t.cover || "")}">
       <div class="music-cover">
-        <img src="${cover}" alt="${escapeHtml(t.title)}" loading="lazy">
+        <img src="${cover}" alt="${escapeHtml(t.title)}" loading="lazy" width="400" height="400" decoding="async">
         <div class="play-overlay"><div class="music-play-btn"><i class="fas fa-play"></i></div></div>
       </div>
       <h3>${escapeHtml(t.title)}</h3>

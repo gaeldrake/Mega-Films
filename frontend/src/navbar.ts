@@ -118,6 +118,9 @@ function initNavbarMobile(): void {
     });
 
     searchInputMobile.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        searchInputDesktop.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      }
       if (e.key === "Enter") {
         searchInputDesktop.value = searchInputMobile.value;
         searchInputDesktop.dispatchEvent(new Event("input", { bubbles: true }));

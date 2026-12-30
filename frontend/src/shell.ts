@@ -13,7 +13,7 @@ import { spaNavigate } from "./nav";
  * exactement comme ils le faisaient avec le rendu Jinja.
  */
 
-import type { CsrfConfigResponse, MeResponse, UserPrivate } from "./types/api";
+import type { CsrfConfigResponse, MeResponse, ProfilesResponse, UserPrivate, ViewingProfile } from "./types/api";
 
 export function setTextById(id: string, text: string): void {
   const el: HTMLElement | null = document.getElementById(id);
@@ -37,7 +37,11 @@ export function applyActiveNav(): void {
           ? path.startsWith("/movies")
           : key === "music"
             ? path.startsWith("/music")
-            : false;
+            : key === "mylist"
+              ? path.startsWith("/my-list")
+              : key === "profiles"
+                ? path.startsWith("/profiles")
+                : false;
     el.classList.toggle("active", active);
   });
 }
@@ -74,10 +78,12 @@ export function applyAnonymousHeader(): void {
     body.dataset.userId = "";
   }
   setVisibleById("navProfileLink", false);
+  setVisibleById("navProfilesLink", false);
   setVisibleById("logoutBtn", false);
   setVisibleById("navLoginLink", true);
   setVisibleById("navSignupLink", true);
   setVisibleById("mobileProfileLink", false);
+  setVisibleById("mobileProfilesLink", false);
   setVisibleById("logoutBtnMobile", false);
   setVisibleById("mobileLoginLink", true);
   setVisibleById("mobileSignupLink", true);
@@ -89,10 +95,12 @@ export function applyAnonymousHeader(): void {
 /** Bascule les branches connecté/visiteur de la navbar publique. */
 export function applyAuthenticatedHeader(username: string, isPremium: boolean): void {
   setVisibleById("navProfileLink", true);
+  setVisibleById("navProfilesLink", true);
   setVisibleById("logoutBtn", true);
   setVisibleById("navLoginLink", false);
   setVisibleById("navSignupLink", false);
   setVisibleById("mobileProfileLink", true);
+  setVisibleById("mobileProfilesLink", true);
   setVisibleById("logoutBtnMobile", true);
   setVisibleById("mobileLoginLink", false);
   setVisibleById("mobileSignupLink", false);
@@ -100,6 +108,24 @@ export function applyAuthenticatedHeader(username: string, isPremium: boolean): 
   setTextById("mobileUsername", username);
   // Bannière pub des pages publiques : affichée sauf premium (condition Jinja)
   setVisibleById("adBanner", !isPremium);
+}
+
+/** Nom du profil actif dans la navbar (mis à jour après « Qui regarde ? »). */
+export async function refreshActiveProfileLabel(): Promise<void> {
+  try {
+    const response: Response = await fetch(apiUrl("/api/users/profiles"), { credentials: "include" });
+    if (!response.ok) return;
+    const data: ProfilesResponse = (await response.json()) as ProfilesResponse;
+    const active: ViewingProfile | undefined = data.data.profiles.find(
+      (p: ViewingProfile) => p.id === data.data.active_profile_id,
+    );
+    if (active) {
+      setTextById("navUsername", active.name);
+      setTextById("mobileUsername", active.name);
+    }
+  } catch {
+    /* le nom d'utilisateur reste affiché */
+  }
 }
 
 let shellConfigPromise: Promise<void> | null = null;
@@ -150,6 +176,7 @@ async function loadCurrentUserOnce(): Promise<UserPrivate | null> {
       body.dataset.userId = String(data.user.id);
     }
     applyAuthenticatedHeader(data.user.username, data.user.is_premium);
+    void refreshActiveProfileLabel();
     return data.user;
   } catch {
     return null;

@@ -4,6 +4,7 @@
  */
 
 import { mountPage } from "../movies-page";
+import { posterSkeletons } from "../skeleton";
 import type { PageContext } from "../router";
 
 const HTML = `<section class="catalog-page">
@@ -11,6 +12,7 @@ const HTML = `<section class="catalog-page">
         <div class="section-header" style="text-align:left;">
             <h2><i class="fas fa-film" style="color:var(--primary)"></i> Films & Séries</h2>
             <p>Explorez notre catalogue complet</p>
+            <p id="searchInfo" style="margin-top:var(--space-8);color:var(--text-secondary);"></p>
         </div>
 
         <!-- Filters -->
@@ -57,10 +59,8 @@ const HTML = `<section class="catalog-page">
         </div>
 
         <!-- Loading -->
-        <div style="text-align:center;padding:var(--space-80) var(--space-20);" id="moviesLoading">
-            <i class="fas fa-spinner fa-spin" style="font-size:var(--font-size-4xl);color:var(--text-muted);margin-bottom:16px;"></i>
-            <h3 style="color:var(--text-secondary);">Chargement...</h3>
-            <p style="color:var(--text-muted);">Récupération du catalogue.</p>
+        <div style="padding:var(--space-40) var(--space-20);" id="moviesLoading" aria-busy="true">
+            <div class="catalog-grid" aria-hidden="true">${posterSkeletons(12)}</div>
         </div>
 
         <!-- Error -->
