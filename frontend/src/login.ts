@@ -32,15 +32,11 @@ function switchTab(tab: string): void {
   const form: HTMLElement | null = formId ? byId(formId) : null;
   if (form) form.style.display = "block";
 
-  const extras: string[] = ["authDivider", "socialAuth", "authFooter"];
+  const extras: string[] = ["authFooter"];
   extras.forEach((id: string) => {
     const el: HTMLElement | null = byId(id);
     if (el) el.style.display = tab === "forgot" ? "none" : "";
   });
-}
-
-function socialLogin(provider: string): void {
-  showToast(`Connexion ${provider}... (bientôt disponible)`, "info");
 }
 
 function inputValue(id: string): string {
@@ -56,10 +52,6 @@ export function initLoginPage(signal?: AbortSignal): void {
 
   document.querySelectorAll<HTMLElement>("[data-open-forgot]").forEach((link: HTMLElement) => {
     link.addEventListener("click", () => switchTab("forgot"));
-  });
-
-  document.querySelectorAll<HTMLElement>("[data-provider]").forEach((btn: HTMLElement) => {
-    btn.addEventListener("click", () => socialLogin(btn.dataset.provider ?? ""));
   });
 
   // Login

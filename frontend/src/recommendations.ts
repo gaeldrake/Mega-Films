@@ -21,7 +21,7 @@ export async function loadRecommendations(
     if (signal?.aborted) return;
     renderRecommendations(container, data.data, excludeSlugs);
   } catch {
-    /* ignore */
+    container.style.display = "none";
   }
 }
 
@@ -35,7 +35,12 @@ function renderRecommendations(
   const movies: Movie[] | undefined = data?.movies?.filter(
     (m: Movie) => !excludeSlugs?.has(m.slug),
   );
-  if (!movies?.length && !data?.tracks?.length) return;
+  if (!movies?.length && !data?.tracks?.length) {
+    // Rien à montrer : section entièrement masquée, titre compris.
+    container.style.display = "none";
+    return;
+  }
+  container.style.display = "";
 
   const reasons: string = (data.reasons || [])
     .map(

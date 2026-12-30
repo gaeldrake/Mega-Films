@@ -86,15 +86,6 @@ const HTML = `<div class="auth-page">
             </div>
         </form>
 
-        <div class="auth-divider" id="authDivider">ou continuer avec</div>
-
-        <div class="social-auth" id="socialAuth">
-            <button type="button" data-provider="google"><i class="fab fa-google"></i></button>
-            <button type="button" data-provider="facebook"><i class="fab fa-facebook-f"></i></button>
-            <button type="button" data-provider="apple"><i class="fab fa-apple"></i></button>
-            <button type="button" data-provider="twitter"><i class="fab fa-twitter"></i></button>
-        </div>
-
         <div class="auth-footer" id="authFooter">
             En vous inscrivant, vous bénéficiez d'un accès gratuit immédiat.<br>
             <a href="/pricing">Voir les plans Premium →</a>

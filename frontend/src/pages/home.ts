@@ -81,7 +81,7 @@ const HOME_HTML = `<!-- HERO -->
         <p style="color:var(--text-muted);">Notre sélection premium</p>
       </div>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--space-20);" id="featuredMoviesGrid"></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,215px));justify-content:start;gap:var(--space-20);" id="featuredMoviesGrid"></div>
   </div>
 </section>
 
@@ -200,19 +200,14 @@ async function loadTrendingMovies(signal: AbortSignal): Promise<ReadonlySet<stri
   }
 }
 
-async function loadFeaturedMovies(
-  signal: AbortSignal,
-  trendingPromise: Promise<ReadonlySet<string>>,
-): Promise<void> {
+async function loadFeaturedMovies(signal: AbortSignal): Promise<void> {
   const container: HTMLElement | null = byId("featuredMoviesGrid");
   const section: HTMLElement | null = byId("featuredMoviesSection");
   try {
     const response: FeaturedMoviesResponse =
       await api.get<FeaturedMoviesResponse>("/api/movies/featured", signal);
     if (signal.aborted) return;
-    // Même dédoublonnage que « Pour vous » : pas de film déjà en Tendances.
-    const trendingSlugs: ReadonlySet<string> = await trendingPromise;
-    const movies = response.data.filter((m) => !trendingSlugs.has(m.slug));
+    const movies = response.data;
     if (movies.length > 0 && !signal.aborted) {
       if (section) section.style.display = "";
       if (container) {
@@ -247,10 +242,6 @@ function applyCtaState(user: UserPrivate | null): void {
   setVisibleById("ctaAnon", !user);
   setVisibleById("ctaFree", !!user && !user.is_premium);
   setVisibleById("ctaPremium", !!user && user.is_premium);
-  if (user) {
-    const section: HTMLElement | null = byId("recommendationsSection");
-    if (section) section.style.display = "";
-  }
 }
 
 /** Flèches du slider « Tendances » : défilement horizontal, grisées aux extrémités. */
@@ -282,13 +273,13 @@ export async function mount(ctx: PageContext): Promise<(() => void) | void> {
   initTrendingArrows(ctx.signal);
 
   // Requêtes indépendantes en parallèle, annulées si départ de la page.
-  // Les sections « Pour vous » et « Sélection » attendent la liste des
-  // tendances pour ne pas réafficher les mêmes films (même note/année).
+  // « Pour vous » attend la liste des tendances pour ne pas réafficher
+  // les mêmes films ; « Sélection » montre sa propre liste telle quelle.
   const trendingPromise: Promise<ReadonlySet<string>> = loadTrendingMovies(ctx.signal);
   void Promise.allSettled([
     loadStats(ctx.signal),
     trendingPromise,
-    loadFeaturedMovies(ctx.signal, trendingPromise),
+    loadFeaturedMovies(ctx.signal),
     loadTrendingTracks(ctx.signal),
   ]);
   if (ctx.user) {
