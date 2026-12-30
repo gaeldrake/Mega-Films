@@ -9,21 +9,38 @@ import { spaNavigate } from "./nav";
 import { playTrack, trackCard } from "./music";
 import type { ForYouResponse, Movie, RecommendationReason } from "./types/api";
 
-export async function loadRecommendations(signal?: AbortSignal): Promise<void> {
+export async function loadRecommendations(
+  signal?: AbortSignal,
+  excludeSlugs?: ReadonlySet<string>,
+): Promise<void> {
   const container: HTMLElement | null = byId("recommendationsSection");
   if (!container) return;
 
   try {
     const data: ForYouResponse = await api.get<ForYouResponse>("/api/recommendations/for-you", signal);
     if (signal?.aborted) return;
-    renderRecommendations(container, data.data);
+    renderRecommendations(container, data.data, excludeSlugs);
   } catch {
-    /* ignore */
+    container.style.display = "none";
   }
 }
 
-function renderRecommendations(container: HTMLElement, data: ForYouResponse["data"]): void {
-  if (!data?.movies?.length && !data?.tracks?.length) return;
+function renderRecommendations(
+  container: HTMLElement,
+  data: ForYouResponse["data"],
+  excludeSlugs?: ReadonlySet<string>,
+): void {
+  // Évite de réafficher, juste sous « Tendances », les films déjà là
+  // (le repli « pour vous » sans historique renvoie les tendances).
+  const movies: Movie[] | undefined = data?.movies?.filter(
+    (m: Movie) => !excludeSlugs?.has(m.slug),
+  );
+  if (!movies?.length && !data?.tracks?.length) {
+    // Rien à montrer : section entièrement masquée, titre compris.
+    container.style.display = "none";
+    return;
+  }
+  container.style.display = "";
 
   const reasons: string = (data.reasons || [])
     .map(
@@ -35,19 +52,19 @@ function renderRecommendations(container: HTMLElement, data: ForYouResponse["dat
   container.innerHTML = `
     <div class="section-header-row">
       <div>
-        <h2 style="display:flex;align-items:center;gap:10px;">
+        <h2 style="display:flex;align-items:center;gap:var(--space-10);">
           <i class="fas fa-magic" style="color:var(--primary);"></i> Pour vous
         </h2>
-        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;">${reasons}</div>
+        <div style="display:flex;gap:var(--space-16);flex-wrap:wrap;margin-top:6px;">${reasons}</div>
       </div>
     </div>
-    ${data.movies?.length ? `
-      <h3 style="margin-bottom:16px;font-size:1rem;color:var(--text-secondary);">Films recommandés</h3>
-      <div class="content-slider">${data.movies.map(movieCard).join("")}</div>
+    ${movies?.length ? `
+      <h3 style="margin-bottom:16px;font-size:var(--font-size-base);color:var(--text-secondary);">Films recommandés</h3>
+      <div class="content-slider">${movies.map(movieCard).join("")}</div>
     ` : ""}
     ${data.tracks?.length ? `
-      <h3 style="margin:24px 0 16px;font-size:1rem;color:var(--text-secondary);">Musique recommandée</h3>
-      <div class="content-slider" style="gap:16px;">${data.tracks.map(trackCard).join("")}</div>
+      <h3 style="margin:var(--space-24) 0 var(--space-16);font-size:var(--font-size-base);color:var(--text-secondary);">Musique recommandée</h3>
+      <div class="content-slider" style="gap:var(--space-16);">${data.tracks.map(trackCard).join("")}</div>
     ` : ""}
   `;
 

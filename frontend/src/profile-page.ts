@@ -120,8 +120,8 @@ function renderWatchlist(items: WatchlistListItem[]): void {
   container.innerHTML =
     movies.length > 0
       ? `<div class="catalog-grid">${movies.map(watchlistMovieCard).join("")}</div>`
-      : `<div style="text-align:center;padding:60px 20px;color:var(--text-muted);">
-                <i class="fas fa-bookmark" style="font-size:2rem;margin-bottom:12px;"></i>
+      : `<div style="text-align:center;padding:var(--space-60) var(--space-20);color:var(--text-muted);">
+                <i class="fas fa-bookmark" style="font-size:var(--font-size-page);margin-bottom:12px;"></i>
                 <p>Votre liste est vide. Ajoutez des films depuis le catalogue.</p>
                 <a href="/movies" class="btn btn-outline btn-sm" style="margin-top:12px;">Explorer</a>
             </div>`;
@@ -133,17 +133,17 @@ function historyRow(entry: HistoryListItem): string {
   const movie: Movie = entry.item as Movie;
   const progress: number = entry.progress ?? 0;
   return `
-                <div style="display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.03);">
-                    <img src="${escapeHtml(movie.poster || "")}" style="width:50px;height:70px;border-radius:8px;object-fit:cover;">
+                <div style="display:flex;align-items:center;gap:var(--space-16);padding:var(--space-16) var(--space-20);border-bottom:var(--border-width) solid rgba(255,255,255,0.03);">
+                    <img src="${escapeHtml(movie.poster || "")}" style="width:50px;height:70px;border-radius:var(--radius-8);object-fit:cover;">
                     <div style="flex:1;">
                         <div style="font-weight:600;">${escapeHtml(movie.title)}</div>
-                        <div style="font-size:0.8rem;color:var(--text-muted);">${formatDateTimeFr(entry.watched_at)}</div>
+                        <div style="font-size:var(--font-size-xs);color:var(--text-muted);">${formatDateTimeFr(entry.watched_at)}</div>
                     </div>
                     <div style="width:100px;">
-                        <div style="height:4px;background:var(--border);border-radius:2px;overflow:hidden;">
-                            <div style="height:100%;width:${escapeHtml(progress)}%;background:var(--accent);border-radius:2px;"></div>
+                        <div style="height:4px;background:var(--border);border-radius:var(--radius-2);overflow:hidden;">
+                            <div style="height:100%;width:${escapeHtml(progress)}%;background:var(--accent);border-radius:var(--radius-2);"></div>
                         </div>
-                        <div style="text-align:center;font-size:0.7rem;color:var(--text-muted);margin-top:4px;">${Math.trunc(progress)}%</div>
+                        <div style="text-align:center;font-size:var(--font-size-2xs);color:var(--text-muted);margin-top:4px;">${Math.trunc(progress)}%</div>
                     </div>
                 </div>`;
 }
@@ -157,18 +157,18 @@ function renderHistory(entries: HistoryListItem[]): void {
 
   container.innerHTML =
     movies.length > 0
-      ? `<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;">${movies.map(historyRow).join("")}</div>`
-      : `<p style="text-align:center;color:var(--text-muted);padding:60px;">Aucun historique.</p>`;
+      ? `<div style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius-lg);overflow:hidden;">${movies.map(historyRow).join("")}</div>`
+      : `<p style="text-align:center;color:var(--text-muted);padding:var(--space-60);">Aucun historique.</p>`;
   setTextById("tabCountHistory", `Historique (${movies.length})`);
 }
 
 function paymentRow(payment: Payment): string {
   return `
-                        <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
-                            <td style="padding:12px 20px;font-size:0.9rem;">${formatDateFr(payment.created_at)}</td>
-                            <td style="padding:12px 20px;"><span class="badge badge-premium">${escapeHtml(capitalize(payment.plan))}</span></td>
-                            <td style="padding:12px 20px;text-align:right;font-weight:700;">${escapeHtml(payment.amount)}€</td>
-                            <td style="padding:12px 20px;text-align:center;">
+                        <tr style="border-bottom:var(--border-width) solid rgba(255,255,255,0.03);">
+                            <td style="padding:var(--space-12) var(--space-20);font-size:var(--font-size-md);">${formatDateFr(payment.created_at)}</td>
+                            <td style="padding:var(--space-12) var(--space-20);"><span class="badge badge-premium">${escapeHtml(capitalize(payment.plan))}</span></td>
+                            <td style="padding:var(--space-12) var(--space-20);text-align:right;font-weight:700;">${escapeHtml(payment.amount)}€</td>
+                            <td style="padding:var(--space-12) var(--space-20);text-align:center;">
                                 <span class="badge ${payment.status === "completed" ? "badge-free" : "badge-new"}">${escapeHtml(payment.status)}</span>
                             </td>
                         </tr>`;
@@ -180,20 +180,20 @@ function renderPayments(payments: Payment[]): void {
 
   container.innerHTML =
     payments.length > 0
-      ? `<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;">
+      ? `<div style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius-lg);overflow-x:auto;">
                 <table style="width:100%;border-collapse:collapse;">
                     <thead>
-                        <tr style="border-bottom:1px solid var(--border);">
-                            <th style="padding:14px 20px;text-align:left;color:var(--text-muted);font-size:0.8rem;">Date</th>
-                            <th style="padding:14px 20px;text-align:left;color:var(--text-muted);font-size:0.8rem;">Plan</th>
-                            <th style="padding:14px 20px;text-align:right;color:var(--text-muted);font-size:0.8rem;">Montant</th>
-                            <th style="padding:14px 20px;text-align:center;color:var(--text-muted);font-size:0.8rem;">Statut</th>
+                        <tr style="border-bottom:var(--border-width) solid var(--border);">
+                            <th style="padding:var(--space-14) var(--space-20);text-align:left;color:var(--text-muted);font-size:var(--font-size-xs);">Date</th>
+                            <th style="padding:var(--space-14) var(--space-20);text-align:left;color:var(--text-muted);font-size:var(--font-size-xs);">Plan</th>
+                            <th style="padding:var(--space-14) var(--space-20);text-align:right;color:var(--text-muted);font-size:var(--font-size-xs);">Montant</th>
+                            <th style="padding:var(--space-14) var(--space-20);text-align:center;color:var(--text-muted);font-size:var(--font-size-xs);">Statut</th>
                         </tr>
                     </thead>
                     <tbody>${payments.map(paymentRow).join("")}</tbody>
                 </table>
             </div>`
-      : `<p style="text-align:center;color:var(--text-muted);padding:60px;">Aucun paiement effectué.</p>`;
+      : `<p style="text-align:center;color:var(--text-muted);padding:var(--space-60);">Aucun paiement effectué.</p>`;
   setTextById("tabCountPayments", `Paiements (${payments.length})`);
 }
 

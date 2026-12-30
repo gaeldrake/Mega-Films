@@ -49,7 +49,11 @@ const HOME_HTML = `<!-- HERO -->
         <h2><i class="fas fa-fire" style="color:var(--danger);margin-right:8px;"></i> Tendances du Moment</h2>
         <p style="color:var(--text-muted);">Les films les plus regardés cette semaine</p>
       </div>
-      <a href="/movies" class="btn btn-outline btn-sm">Voir tout <i class="fas fa-arrow-right"></i></a>
+      <div style="display:flex;gap:var(--space-8);align-items:center;">
+        <button type="button" class="btn btn-outline btn-sm" id="trendingPrevBtn" aria-label="Précédent" style="padding:var(--space-8) var(--space-12);"><i class="fas fa-chevron-left"></i></button>
+        <button type="button" class="btn btn-outline btn-sm" id="trendingNextBtn" aria-label="Suivant" style="padding:var(--space-8) var(--space-12);"><i class="fas fa-chevron-right"></i></button>
+        <a href="/movies" class="btn btn-outline btn-sm">Voir tout <i class="fas fa-arrow-right"></i></a>
+      </div>
     </div>
     <div class="content-slider" id="trendingMoviesGrid">
       <p style="color:var(--text-muted);">Chargement...</p>
@@ -61,9 +65,9 @@ const HOME_HTML = `<!-- HERO -->
 <section class="trending" style="padding-top:0;display:none;" id="recommendationsSection">
   <!-- Chargé dynamiquement par JS -->
   <div class="container">
-    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:32px;text-align:center;opacity:0.5;">
-      <i class="fas fa-magic" style="font-size:1.5rem;color:var(--primary);margin-bottom:8px;display:block;"></i>
-      <p style="font-size:0.85rem;color:var(--text-muted);">Chargement de vos recommandations personnalisées...</p>
+    <div style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius-lg);padding:var(--space-32);text-align:center;opacity:0.5;">
+      <i class="fas fa-magic" style="font-size:var(--font-size-xl);color:var(--primary);margin-bottom:8px;display:block;"></i>
+      <p style="font-size:var(--font-size-sm);color:var(--text-muted);">Chargement de vos recommandations personnalisées...</p>
     </div>
   </div>
 </section>
@@ -77,7 +81,7 @@ const HOME_HTML = `<!-- HERO -->
         <p style="color:var(--text-muted);">Notre sélection premium</p>
       </div>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px;" id="featuredMoviesGrid"></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,215px));justify-content:start;gap:var(--space-20);" id="featuredMoviesGrid"></div>
   </div>
 </section>
 
@@ -130,7 +134,7 @@ function homeTrackCard(track: Track): string {
   const premium: boolean = track.access_type === "premium";
   const artistName: string = track.artist?.name ?? "Inconnu";
   const premiumBadge: string = premium
-    ? '<span class="badge badge-premium" style="font-size:0.58rem;padding:2px 7px;"><i class="fas fa-crown"></i></span>'
+    ? '<span class="badge badge-premium" style="font-size:var(--font-size-2xs);padding:var(--space-2) var(--space-7);"><i class="fas fa-crown"></i></span>'
     : "";
   return `
       <div class="music-card" data-track-id="${escapeHtml(track.id)}" data-title="${escapeHtml(track.title)}"
@@ -143,15 +147,15 @@ function homeTrackCard(track: Track): string {
         <p class="artist">${escapeHtml(artistName)}</p>
         <div class="music-card-actions">
           <span class="duration"><i class="fas fa-clock"></i> ${escapeHtml(track.duration_formatted)}</span>
-          <div style="display:flex;gap:6px;align-items:center;">
+          <div style="display:flex;gap:var(--space-6);align-items:center;">
             ${premiumBadge}
             <button class="download-btn ${premium ? "locked" : ""}" data-track-id="${escapeHtml(track.id)}">
               <i class="fas fa-${premium ? "lock" : "download"}"></i>
             </button>
           </div>
         </div>
-        <div style="margin-top:6px;font-size:0.72rem;color:var(--text-muted);">
-          <i class="fas fa-play" style="font-size:0.58rem;"></i>
+        <div style="margin-top:6px;font-size:var(--font-size-2xs);color:var(--text-muted);">
+          <i class="fas fa-play" style="font-size:var(--font-size-2xs);"></i>
           ${formatCount(track.play_count)} écoutes
         </div>
       </div>`;
@@ -177,7 +181,7 @@ async function loadStats(signal: AbortSignal): Promise<void> {
   }
 }
 
-async function loadTrendingMovies(signal: AbortSignal): Promise<void> {
+async function loadTrendingMovies(signal: AbortSignal): Promise<ReadonlySet<string>> {
   const container: HTMLElement | null = byId("trendingMoviesGrid");
   try {
     const response: TrendingMoviesResponse =
@@ -189,8 +193,10 @@ async function loadTrendingMovies(signal: AbortSignal): Promise<void> {
           : '<p style="color:var(--text-muted);">Aucun film tendant pour le moment.</p>';
       bindMovieCards(container);
     }
+    return new Set(response.data.map((m: { slug: string }) => m.slug));
   } catch (error) {
     sectionError(container, error, signal);
+    return new Set<string>();
   }
 }
 
@@ -200,10 +206,12 @@ async function loadFeaturedMovies(signal: AbortSignal): Promise<void> {
   try {
     const response: FeaturedMoviesResponse =
       await api.get<FeaturedMoviesResponse>("/api/movies/featured", signal);
-    if (response.data.length > 0 && !signal.aborted) {
+    if (signal.aborted) return;
+    const movies = response.data;
+    if (movies.length > 0 && !signal.aborted) {
       if (section) section.style.display = "";
       if (container) {
-        container.innerHTML = response.data.map(movieCard).join("");
+        container.innerHTML = movies.map(movieCard).join("");
         bindMovieCards(container);
       }
     }
@@ -234,26 +242,50 @@ function applyCtaState(user: UserPrivate | null): void {
   setVisibleById("ctaAnon", !user);
   setVisibleById("ctaFree", !!user && !user.is_premium);
   setVisibleById("ctaPremium", !!user && user.is_premium);
-  if (user) {
-    const section: HTMLElement | null = byId("recommendationsSection");
-    if (section) section.style.display = "";
-  }
+}
+
+/** Flèches du slider « Tendances » : défilement horizontal, grisées aux extrémités. */
+function initTrendingArrows(signal: AbortSignal): void {
+  const slider: HTMLElement | null = byId("trendingMoviesGrid");
+  const prev: HTMLButtonElement | null = byId<HTMLButtonElement>("trendingPrevBtn");
+  const next: HTMLButtonElement | null = byId<HTMLButtonElement>("trendingNextBtn");
+  if (!slider || !prev || !next) return;
+
+  const update = (): void => {
+    prev.style.opacity = slider.scrollLeft <= 4 ? "0.35" : "";
+    next.style.opacity =
+      slider.scrollLeft + slider.clientWidth >= slider.scrollWidth - 4 ? "0.35" : "";
+  };
+  const step = (direction: number): void => {
+    slider.scrollBy({ left: direction * slider.clientWidth * 0.8, behavior: "smooth" });
+  };
+
+  prev.addEventListener("click", () => step(-1));
+  next.addEventListener("click", () => step(1));
+  slider.addEventListener("scroll", update, { passive: true });
+  update();
 }
 
 export async function mount(ctx: PageContext): Promise<(() => void) | void> {
   document.title = "Mega Films - Films & Musique en Streaming";
   ctx.root.innerHTML = HOME_HTML;
   applyCtaState(ctx.user);
+  initTrendingArrows(ctx.signal);
 
   // Requêtes indépendantes en parallèle, annulées si départ de la page.
+  // « Pour vous » attend la liste des tendances pour ne pas réafficher
+  // les mêmes films ; « Sélection » montre sa propre liste telle quelle.
+  const trendingPromise: Promise<ReadonlySet<string>> = loadTrendingMovies(ctx.signal);
   void Promise.allSettled([
     loadStats(ctx.signal),
-    loadTrendingMovies(ctx.signal),
+    trendingPromise,
     loadFeaturedMovies(ctx.signal),
     loadTrendingTracks(ctx.signal),
   ]);
   if (ctx.user) {
-    void loadRecommendations(ctx.signal);
+    void trendingPromise.then((slugs: ReadonlySet<string>) =>
+      loadRecommendations(ctx.signal, slugs),
+    );
   }
 
   return () => {

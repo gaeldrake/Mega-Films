@@ -36,7 +36,7 @@ export function initNotifications(): void {
         <button id="notifMarkAllBtn" type="button">Tout marquer lu</button>
       </div>
       <div id="notifList" style="max-height:360px;overflow-y:auto;">
-        <div style="padding:32px;text-align:center;color:var(--text-muted);">
+        <div style="padding:var(--space-32);text-align:center;color:var(--text-muted);">
           <i class="fas fa-spinner fa-spin"></i>
         </div>
       </div>
@@ -100,7 +100,7 @@ function renderNotifications(notifications: AppNotification[], unreadCount: numb
 
   if (!notifications.length) {
     list.innerHTML =
-      '<div style="padding:32px;text-align:center;color:var(--text-muted);"><i class="fas fa-bell-slash" style="font-size:1.5rem;margin-bottom:8px;display:block;"></i>Aucune notification</div>';
+      '<div style="padding:var(--space-32);text-align:center;color:var(--text-muted);"><i class="fas fa-bell-slash" style="font-size:var(--font-size-xl);margin-bottom:8px;display:block;"></i>Aucune notification</div>';
     return;
   }
 

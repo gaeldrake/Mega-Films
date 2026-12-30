@@ -10,7 +10,7 @@ const HTML = `<div class="auth-page">
     <div class="auth-card">
         <a href="/" class="logo">
             <i class="fas fa-play-circle"></i>
-            <span>Stream<span class="accent">Vault</span></span>
+            <span>Mega<span class="accent">Films</span></span>
         </a>
 
         <div class="auth-tabs">
@@ -34,7 +34,7 @@ const HTML = `<div class="auth-page">
                 </label>
                 <a href="#" data-open-forgot>Mot de passe oublié ?</a>
             </div>
-            <button type="submit" class="btn btn-primary" id="loginBtn">
+            <button type="submit" class="btn btn-primary" id="loginBtn" style="width:100%;justify-content:center;">
                 <i class="fas fa-sign-in-alt"></i> Se connecter
             </button>
         </form>
@@ -68,9 +68,9 @@ const HTML = `<div class="auth-page">
         <!-- Forgot Password Form -->
         <form id="forgotForm" class="auth-form" style="display:none;">
             <div style="text-align:center;margin-bottom:24px;">
-                <i class="fas fa-envelope" style="font-size:2rem;color:var(--primary);margin-bottom:12px;"></i>
+                <i class="fas fa-envelope" style="font-size:var(--font-size-page);color:var(--primary);margin-bottom:12px;"></i>
                 <h3>Mot de passe oublié</h3>
-                <p style="color:var(--text-secondary);font-size:0.9rem;">Entrez votre email pour recevoir un lien de réinitialisation.</p>
+                <p style="color:var(--text-secondary);font-size:var(--font-size-md);">Entrez votre email pour recevoir un lien de réinitialisation.</p>
             </div>
             <div class="form-group">
                 <label for="forgotEmail">Adresse email</label>
@@ -80,20 +80,11 @@ const HTML = `<div class="auth-page">
                 <i class="fas fa-paper-plane"></i> Envoyer le lien
             </button>
             <div style="text-align:center;margin-top:16px;">
-                <a href="#" style="color:var(--primary-light);font-size:0.9rem;">
+                <a href="#" style="color:var(--primary-light);font-size:var(--font-size-md);">
                     <i class="fas fa-arrow-left"></i> Retour à la connexion
                 </a>
             </div>
         </form>
-
-        <div class="auth-divider" id="authDivider">ou continuer avec</div>
-
-        <div class="social-auth" id="socialAuth">
-            <button type="button" data-provider="google"><i class="fab fa-google"></i></button>
-            <button type="button" data-provider="facebook"><i class="fab fa-facebook-f"></i></button>
-            <button type="button" data-provider="apple"><i class="fab fa-apple"></i></button>
-            <button type="button" data-provider="twitter"><i class="fab fa-twitter"></i></button>
-        </div>
 
         <div class="auth-footer" id="authFooter">
             En vous inscrivant, vous bénéficiez d'un accès gratuit immédiat.<br>

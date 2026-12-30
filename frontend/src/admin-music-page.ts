@@ -30,8 +30,8 @@ function formatDuration(seconds: number | null): string {
 
 function trackRow(track: Track): string {
   const trending: string = track.is_trending
-    ? '<span style="color:var(--warning);font-size:0.8rem;font-weight:600;"><i class="fas fa-fire"></i> Tendance</span>'
-    : '<span style="color:var(--text-muted);font-size:0.8rem;">—</span>';
+    ? '<span style="color:var(--warning);font-size:var(--font-size-xs);font-weight:600;"><i class="fas fa-fire"></i> Tendance</span>'
+    : '<span style="color:var(--text-muted);font-size:var(--font-size-xs);">—</span>';
   return `
         <tr>
           <td>
@@ -43,14 +43,14 @@ function trackRow(track: Track): string {
               </div>
             </div>
           </td>
-          <td style="font-size:0.85rem;">${escapeHtml(track.artist?.name ?? "—")}</td>
-          <td style="font-size:0.82rem;color:var(--text-muted);">${formatDuration(track.duration)}</td>
+          <td style="font-size:var(--font-size-sm);">${escapeHtml(track.artist?.name ?? "—")}</td>
+          <td style="font-size:var(--font-size-sm);color:var(--text-muted);">${formatDuration(track.duration)}</td>
           <td>
             <span class="status-dot ${track.access_type === "premium" ? "premium" : "free"}">
               ${track.access_type === "premium" ? "Premium" : "Gratuit"}
             </span>
           </td>
-          <td style="font-size:0.82rem;color:var(--text-secondary);">${escapeHtml(track.play_count)}</td>
+          <td style="font-size:var(--font-size-sm);color:var(--text-secondary);">${escapeHtml(track.play_count)}</td>
           <td>${trending}</td>
           <td>
             <div class="table-actions">
@@ -108,7 +108,7 @@ async function loadTracks(): Promise<void> {
       body.innerHTML =
         response.data.length > 0
           ? response.data.map(trackRow).join("")
-          : '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:48px;"><i class="fas fa-music" style="font-size:1.5rem;display:block;margin-bottom:8px;opacity:0.3;"></i>Aucune piste musicale</td></tr>';
+          : '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:var(--space-48);"><i class="fas fa-music" style="font-size:var(--font-size-xl);display:block;margin-bottom:8px;opacity:0.3;"></i>Aucune piste musicale</td></tr>';
       body
         .querySelectorAll<HTMLButtonElement>("[data-delete-track]")
         .forEach((btn: HTMLButtonElement) => {

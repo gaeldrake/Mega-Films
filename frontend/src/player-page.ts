@@ -177,24 +177,24 @@ function renderActions(movie: PlayerDetail, user: UserPrivate | null): void {
 
 function episodeRow(episode: Episode): string {
   const thumb: string = episode.thumbnail
-    ? `<img src="${safeUrl(episode.thumbnail.startsWith("uploads/") ? `${API_BASE}/static/${episode.thumbnail}` : episode.thumbnail)}" style="width:100px;height:56px;object-fit:cover;border-radius:6px;">`
+    ? `<img src="${safeUrl(episode.thumbnail.startsWith("uploads/") ? `${API_BASE}/static/${episode.thumbnail}` : episode.thumbnail)}" style="width:100px;height:56px;object-fit:cover;border-radius:var(--radius-6);">`
     : "";
   const desc: string = episode.description
-    ? `<div style="color:var(--text-muted);font-size:0.8rem;margin-top:2px;">${escapeHtml(episode.description.slice(0, 80))}...</div>`
+    ? `<div style="color:var(--text-muted);font-size:var(--font-size-xs);margin-top:2px;">${escapeHtml(episode.description.slice(0, 80))}...</div>`
     : "";
   const duration: string = episode.duration
-    ? `<span style="color:var(--text-muted);font-size:0.8rem;">${escapeHtml(episode.duration)}min</span>`
+    ? `<span style="color:var(--text-muted);font-size:var(--font-size-xs);">${escapeHtml(episode.duration)}min</span>`
     : "";
   return `
-            <div class="episode-row" style="display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.03);cursor:pointer;transition:var(--transition);">
-              <div style="width:44px;text-align:center;color:var(--text-muted);font-weight:700;font-size:0.8rem;">S${escapeHtml(episode.season)}<br>E${escapeHtml(episode.episode_number)}</div>
+            <div class="episode-row" style="display:flex;align-items:center;gap:var(--space-16);padding:var(--space-14) var(--space-20);border-bottom:var(--border-width) solid rgba(255,255,255,0.03);cursor:pointer;transition:var(--transition);">
+              <div style="width:44px;text-align:center;color:var(--text-muted);font-weight:700;font-size:var(--font-size-xs);">S${escapeHtml(episode.season)}<br>E${escapeHtml(episode.episode_number)}</div>
               ${thumb}
               <div style="flex:1;">
-                <div style="font-weight:600;font-size:0.9rem;">${escapeHtml(episode.title)}</div>
+                <div style="font-weight:600;font-size:var(--font-size-md);">${escapeHtml(episode.title)}</div>
                 ${desc}
               </div>
               ${duration}
-              <i class="fas fa-play-circle" style="color:var(--primary);font-size:1.2rem;"></i>
+              <i class="fas fa-play-circle" style="color:var(--primary);font-size:var(--font-size-lg);"></i>
             </div>`;
 }
 
@@ -208,19 +208,19 @@ function renderEpisodes(movie: PlayerDetail): void {
 function reviewCard(review: Review): string {
   const initial: string = (review.user?.username.charAt(0) ?? "?").toUpperCase();
   const comment: string = review.comment
-    ? `<p style="color:var(--text-secondary);line-height:1.6;font-size:0.9rem;">${escapeHtml(review.comment)}</p>`
+    ? `<p style="color:var(--text-secondary);line-height:1.6;font-size:var(--font-size-md);">${escapeHtml(review.comment)}</p>`
     : "";
   return `
-            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:10px;">
-              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
-                <div style="width:38px;height:38px;border-radius:50%;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;font-weight:800;color:white;font-size:0.9rem;">
+            <div style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius);padding:var(--space-18);margin-bottom:10px;">
+              <div style="display:flex;align-items:center;gap:var(--space-10);margin-bottom:10px;">
+                <div style="width:38px;height:38px;border-radius:50%;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;font-weight:800;color:white;font-size:var(--font-size-md);">
                   ${escapeHtml(initial)}
                 </div>
                 <div style="flex:1;">
-                  <div style="font-weight:700;font-size:0.9rem;">${escapeHtml(review.user?.username ?? "")}</div>
-                  <div style="font-size:0.75rem;color:var(--text-muted);">${formatDateFr(review.created_at)}</div>
+                  <div style="font-weight:700;font-size:var(--font-size-md);">${escapeHtml(review.user?.username ?? "")}</div>
+                  <div style="font-size:var(--font-size-2xs);color:var(--text-muted);">${formatDateFr(review.created_at)}</div>
                 </div>
-                <span style="background:var(--bg-elevated);padding:4px 12px;border-radius:50px;font-weight:700;color:var(--warning);font-size:0.85rem;">
+                <span style="background:var(--bg-elevated);padding:var(--space-4) var(--space-12);border-radius:var(--radius-pill);font-weight:700;color:var(--warning);font-size:var(--font-size-sm);">
                   <i class="fas fa-star"></i> ${escapeHtml(review.rating)}/10
                 </span>
               </div>
@@ -235,7 +235,7 @@ function renderReviews(reviews: Review[], votesCount: number): void {
   list.innerHTML =
     reviews.length > 0
       ? reviews.map(reviewCard).join("")
-      : '<p style="color:var(--text-muted);text-align:center;padding:32px;">Aucun avis. Soyez le premier !</p>';
+      : '<p style="color:var(--text-muted);text-align:center;padding:var(--space-32);">Aucun avis. Soyez le premier !</p>';
 }
 
 function renderRatingStars(): void {
@@ -244,7 +244,7 @@ function renderRatingStars(): void {
   let html = "";
   for (let i = 1; i <= 10; i += 1) {
     html += `<button type="button" class="rating-star" data-rating="${i}"
-                        style="background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-muted);width:34px;height:34px;border-radius:8px;cursor:pointer;font-weight:700;font-size:0.82rem;transition:var(--transition);">${i}</button>`;
+                        style="background:var(--bg-elevated);border:var(--border-width) solid var(--border);color:var(--text-muted);width:34px;height:34px;border-radius:var(--radius-8);cursor:pointer;font-weight:700;font-size:var(--font-size-sm);transition:var(--transition);">${i}</button>`;
   }
   container.innerHTML = html;
 }

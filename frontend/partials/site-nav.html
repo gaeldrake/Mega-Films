@@ -1,4 +1,5 @@
     <nav class="navbar" id="navbar">
+      <div class="container nav-container">
         <!-- ===== LEFT : Logo ===== -->
         <div class="nav-left">
             <a href="/" class="logo">
@@ -79,7 +80,7 @@
                 <a href="/profile" class="btn btn-outline desktop-only" id="navProfileLink" style="display:none;">
                     <i class="fas fa-user"></i> <span id="navUsername"></span>
                 </a>
-                <button class="btn btn-sm desktop-only" id="logoutBtn" style="display:none;background:none;border:1px solid var(--border);color:var(--text-muted);">
+                <button class="btn btn-sm desktop-only" id="logoutBtn" style="display:none;background:none;border:var(--border-width) solid var(--border);color:var(--text-muted);">
                     <i class="fas fa-sign-out-alt"></i>
                 </button>
                 <a href="/auth/login" class="btn btn-outline desktop-only" id="navLoginLink">Connexion</a>
@@ -95,4 +96,5 @@
                 </button>
             </div>
         </div>
+      </div>
     </nav>

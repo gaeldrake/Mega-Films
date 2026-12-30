@@ -118,7 +118,7 @@ function catalogCard(movie: Movie): string {
       ? '<span class="badge badge-premium"><i class="fas fa-crown"></i> Premium</span>'
       : '<span class="badge badge-free">Gratuit</span>';
   const trendingBadge: string = movie.is_trending
-    ? '<span class="badge badge-new"><i class="fas fa-fire"></i></span>'
+    ? '<span class="badge badge-new"><i class="fas fa-fire"></i> Tendance</span>'
     : "";
   const firstGenre: Genre | undefined = movie.genres[0];
   const genreSpan: string = firstGenre
@@ -219,7 +219,7 @@ function renderPagination(pagination: MoviesPagination): void {
     ) {
       html += `<a href="${escapeHtml(pageUrl(p))}" class="btn btn-outline btn-sm" data-page="${p}">${p}</a>`;
     } else if (p === 4 || p === pagination.pages - 3) {
-      html += `<span style="color:var(--text-muted);padding:8px;">...</span>`;
+      html += `<span style="color:var(--text-muted);padding:var(--space-8);">...</span>`;
     }
   }
 

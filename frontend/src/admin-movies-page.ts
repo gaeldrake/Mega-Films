@@ -44,14 +44,14 @@ function movieRow(movie: AdminMovie): string {
           </td>
           <td style="color:var(--text-muted);">${escapeHtml(movie.year)}</td>
           <td>
-            <span style="font-size:0.78rem;padding:3px 8px;border-radius:4px;${typeStyle}">
+            <span style="font-size:var(--font-size-xs);padding:var(--space-3) var(--space-8);border-radius:var(--radius-4);${typeStyle}">
               ${isMovie ? "Film" : "Série"}
             </span>
           </td>
           <td><span class="badge badge-hd">${escapeHtml(movie.quality)}</span></td>
           <td><span class="status-dot ${movie.access_type === "premium" ? "premium" : "free"}">${movie.access_type === "premium" ? "Premium" : "Gratuit"}</span></td>
-          <td style="color:var(--text-secondary);font-size:0.82rem;">${escapeHtml(movie.views_count)}</td>
-          <td><span style="color:var(--warning);font-weight:700;font-size:0.85rem;">⭐ ${escapeHtml(movie.rating)}</span></td>
+          <td style="color:var(--text-secondary);font-size:var(--font-size-sm);">${escapeHtml(movie.views_count)}</td>
+          <td><span style="color:var(--warning);font-weight:700;font-size:var(--font-size-sm);">⭐ ${escapeHtml(movie.rating)}</span></td>
           <td>
             <span class="status-dot ${movie.is_published ? "active" : "inactive"}">
               ${movie.is_published ? "Publié" : "Brouillon"}
@@ -111,7 +111,7 @@ async function loadMovies(): Promise<void> {
   const body: HTMLElement | null = byId("moviesBody");
   if (body) {
     body.innerHTML =
-      '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:48px;">Chargement...</td></tr>';
+      '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:var(--space-48);">Chargement...</td></tr>';
   }
 
   const params: URLSearchParams = new URLSearchParams({ page: String(page) });
@@ -131,7 +131,7 @@ async function loadMovies(): Promise<void> {
       body.innerHTML =
         response.data.length > 0
           ? response.data.map((movie: MovieDetail) => movieRow(movie as AdminMovie)).join("")
-          : '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:48px;"><i class="fas fa-film" style="font-size:1.5rem;display:block;margin-bottom:8px;opacity:0.3;"></i>Aucun film</td></tr>';
+          : '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:var(--space-48);"><i class="fas fa-film" style="font-size:var(--font-size-xl);display:block;margin-bottom:8px;opacity:0.3;"></i>Aucun film</td></tr>';
       bindRowActions(body);
     }
 

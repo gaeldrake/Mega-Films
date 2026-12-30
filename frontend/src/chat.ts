@@ -124,7 +124,7 @@ function appendChatMessage(msg: ChatMessage): void {
   el.innerHTML = `
     ${!isOwn ? `<div class="chat-avatar">${escapeHtml(initial)}</div>` : ""}
     <div class="chat-bubble" style="${isOwn ? "margin-left:auto;" : ""}">
-      ${!isOwn ? `<div class="chat-user">${escapeHtml(msg.user?.username || "Anonyme")}${msg.user?.plan !== "free" ? ' <i class="fas fa-crown" style="color:var(--warning);font-size:0.6rem;"></i>' : ""}</div>` : ""}
+      ${!isOwn ? `<div class="chat-user">${escapeHtml(msg.user?.username || "Anonyme")}${msg.user?.plan !== "free" ? ' <i class="fas fa-crown" style="color:var(--warning);font-size:var(--font-size-2xs);"></i>' : ""}</div>` : ""}
       <p>${escapeHtml(msg.text)}</p>
       <div class="chat-time">${escapeHtml(msg.time_str || "")}</div>
     </div>

@@ -10,13 +10,13 @@ const HTML = `<div class="auth-page">
     <div class="auth-card">
         <a href="/" class="logo">
             <i class="fas fa-play-circle"></i>
-            <span>Stream<span class="accent">Vault</span></span>
+            <span>Mega<span class="accent">Films</span></span>
         </a>
 
         <div class="auth-form" style="text-align:center;">
-            <i class="fas fa-envelope-open" style="font-size:2rem;color:var(--primary);margin-bottom:12px;"></i>
+            <i class="fas fa-envelope-open" style="font-size:var(--font-size-page);color:var(--primary);margin-bottom:12px;"></i>
             <h3>Vérification de l'email</h3>
-            <p style="color:var(--text-secondary);font-size:0.9rem;" id="verifyEmailMessage">Vérification en cours...</p>
+            <p style="color:var(--text-secondary);font-size:var(--font-size-md);" id="verifyEmailMessage">Vérification en cours...</p>
             <a href="/auth/login" class="btn btn-primary" id="verifyEmailLoginLink" style="display:none;">
                 <i class="fas fa-sign-in-alt"></i> Se connecter
             </a>
