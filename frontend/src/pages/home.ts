@@ -14,6 +14,7 @@ import type { PageContext } from "../router";
 import { setTextById, setVisibleById } from "../shell";
 import type {
   FeaturedMoviesResponse,
+  MovieDetail,
   HomeStatsResponse,
   Track,
   TrendingMoviesResponse,
@@ -21,22 +22,17 @@ import type {
   UserPrivate,
 } from "../types/api";
 
-const HOME_HTML = `<!-- HERO -->
-<section class="hero">
-  <div class="hero-bg"><div class="hero-overlay"></div></div>
-  <div class="hero-content">
-    <div class="hero-badge"><i class="fas fa-crown"></i> Plateforme #1 de streaming</div>
-    <h1>Films, Séries & Musique<br><span class="gradient-text">Sans Limites</span></h1>
-    <p>Des milliers de contenus en HD/4K. Gratuit ou Premium, profitez maintenant.</p>
-    <div class="hero-buttons">
-      <a href="/movies" class="btn btn-primary btn-lg"><i class="fas fa-play"></i> Commencer Gratuitement</a>
-      <a href="/pricing" class="btn btn-glass btn-lg"><i class="fas fa-crown"></i> Plans Premium</a>
-    </div>
-    <div class="hero-stats">
-      <div class="stat"><strong id="statsMovies">0+</strong><span>Films & Séries</span></div>
-      <div class="stat"><strong id="statsTracks">0+</strong><span>Titres</span></div>
-      <div class="stat"><strong id="statsArtists">0+</strong><span>Artistes</span></div>
-      <div class="stat"><strong>4K</strong><span>Ultra HD</span></div>
+const HOME_HTML = `<!-- BILLBOARD : film mis en avant (données API réelles) -->
+<section class="billboard" id="billboard" style="display:none;">
+  <div class="billboard-media" id="billboardMedia"></div>
+  <div class="billboard-shade"></div>
+  <div class="billboard-content container">
+    <div class="billboard-badges" id="billboardBadges"></div>
+    <h1 class="billboard-title" id="billboardTitle"></h1>
+    <p class="billboard-desc" id="billboardDesc"></p>
+    <div class="billboard-actions">
+      <a class="btn btn-primary btn-lg billboard-play" id="billboardPlay" href="/movies"><i class="fas fa-play"></i> Lecture</a>
+      <a class="btn btn-glass btn-lg billboard-info" id="billboardInfo" href="/movies"><i class="fas fa-info-circle"></i> Plus d'infos</a>
     </div>
   </div>
 </section>
@@ -214,9 +210,83 @@ async function loadFeaturedMovies(signal: AbortSignal): Promise<void> {
         container.innerHTML = movies.map(movieCard).join("");
         bindMovieCards(container);
       }
+      const first = movies[0];
+      if (first) void loadBillboard(first.slug, signal);
     }
   } catch (error) {
     sectionError(container, error, signal);
+  }
+}
+
+interface BillboardResponse {
+  data: MovieDetail;
+}
+
+/** Média de la bannière : bande-annonce muette si elle existe, sinon image. */
+function trailerMediaHtml(movie: MovieDetail): string {
+  const poster: string = safeUrl(movie.backdrop) || safeUrl(movie.poster);
+  const trailer: string = (movie.trailer_url ?? "").trim();
+  const yt: RegExpMatchArray | null = trailer.match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{6,})/,
+  );
+  if (yt) {
+    return `<iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}?autoplay=1&mute=1&controls=0&loop=1&playlist=${yt[1]}&rel=0&playsinline=1" title="${escapeHtml(movie.title)} — bande-annonce" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+  }
+  if (/\.(mp4|webm|mov)(\?|#|$)/i.test(trailer)) {
+    const posterAttr: string = poster ? ` poster="${escapeHtml(poster)}"` : "";
+    return `<video autoplay muted loop playsinline${posterAttr}><source src="${escapeHtml(safeUrl(trailer))}" type="video/mp4"></video>`;
+  }
+  return poster ? `<img src="${escapeHtml(poster)}" alt="">` : "";
+}
+
+function billboardBadgesHtml(movie: MovieDetail): string {
+  const parts: string[] = [];
+  parts.push(
+    movie.access_type === "premium"
+      ? '<span class="badge badge-premium"><i class="fas fa-crown"></i> Premium</span>'
+      : '<span class="badge badge-free">Gratuit</span>',
+  );
+  if (movie.quality) {
+    parts.push(`<span class="badge badge-hd">${escapeHtml(movie.quality)}</span>`);
+  }
+  if (movie.rating && movie.rating > 0) {
+    parts.push(`<span class="badge badge-hd"><i class="fas fa-star"></i> ${escapeHtml(movie.rating)}</span>`);
+  }
+  if (movie.year) {
+    parts.push(`<span class="badge badge-hd">${escapeHtml(movie.year)}</span>`);
+  }
+  return parts.join("");
+}
+
+/** Grande bannière du premier film mis en avant (détail API : résumé, fond, bande-annonce). */
+async function loadBillboard(slug: string, signal: AbortSignal): Promise<void> {
+  const section: HTMLElement | null = byId("billboard");
+  const media: HTMLElement | null = byId("billboardMedia");
+  if (!section || !media) return;
+  try {
+    const response: BillboardResponse = await api.get<BillboardResponse>(
+      `/api/movies/by-slug/${encodeURIComponent(slug)}`,
+      signal,
+    );
+    if (signal.aborted) return;
+    const movie: MovieDetail = response.data;
+    media.innerHTML = trailerMediaHtml(movie);
+    const titleEl: HTMLElement | null = byId("billboardTitle");
+    if (titleEl) titleEl.textContent = movie.title;
+    const descEl: HTMLElement | null = byId("billboardDesc");
+    if (descEl) {
+      const desc: string = (movie.description ?? "").trim();
+      descEl.textContent = desc;
+      descEl.style.display = desc ? "" : "none";
+    }
+    const badgesEl: HTMLElement | null = byId("billboardBadges");
+    if (badgesEl) badgesEl.innerHTML = billboardBadgesHtml(movie);
+    const href: string = `/movie/${encodeURIComponent(movie.slug)}`;
+    byId<HTMLAnchorElement>("billboardPlay")?.setAttribute("href", href);
+    byId<HTMLAnchorElement>("billboardInfo")?.setAttribute("href", href);
+    section.style.display = "";
+  } catch {
+    /* Bannière masquée : les sections ci-dessous restent fonctionnelles. */
   }
 }
 
@@ -269,6 +339,7 @@ function initTrendingArrows(signal: AbortSignal): void {
 export async function mount(ctx: PageContext): Promise<(() => void) | void> {
   document.title = "Mega Films - Films & Musique en Streaming";
   ctx.root.innerHTML = HOME_HTML;
+  document.body.classList.add("page-home");
   applyCtaState(ctx.user);
   initTrendingArrows(ctx.signal);
 
@@ -289,6 +360,7 @@ export async function mount(ctx: PageContext): Promise<(() => void) | void> {
   }
 
   return () => {
+    document.body.classList.remove("page-home");
     // Les requêtes en cours sont annulées par le AbortController du
     // routeur ; les écouteurs des cartes partent avec le DOM démonté.
   };
