@@ -85,6 +85,10 @@ export interface MovieDetail extends Movie {
   release_date: string | null;
   votes_count: number | null;
   created_at: string;
+  /** Présents sur `GET /api/movies/by-slug/<slug>` uniquement. */
+  episodes?: Episode[];
+  similar_movies?: Movie[];
+  in_watchlist?: boolean;
 }
 
 /** Épisode de série — `Episode.to_dict()` (app/models.py). */

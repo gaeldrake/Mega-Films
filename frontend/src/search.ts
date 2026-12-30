@@ -3,7 +3,7 @@
  * et filtres (type / tri) de la page catalogue films.
  */
 
-import { api } from "./api";
+import { API_BASE, api } from "./api";
 import { byId, escapeHtml, safeUrl } from "./dom";
 import { spaNavigate } from "./nav";
 import type { SearchSuggestion, SearchSuggestionsResponse } from "./types/api";
@@ -28,7 +28,7 @@ export function initSearch(): void {
   });
 
   document.addEventListener("click", (e: MouseEvent) => {
-    if (dropdown && e.target instanceof Element && !e.target.closest(".nav-search")) {
+    if (dropdown && e.target instanceof Element && !e.target.closest(".nav-right")) {
       dropdown.style.display = "none";
     }
   });
@@ -37,6 +37,13 @@ export function initSearch(): void {
     if (e.key === "Enter") {
       const q: string = input.value.trim();
       if (q) spaNavigate(`/movies?search=${encodeURIComponent(q)}`);
+    }
+  });
+
+  input.addEventListener("keydown", (e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      if (dropdown) dropdown.style.display = "none";
+      input.blur();
     }
   });
 }
@@ -51,48 +58,53 @@ async function fetchSuggestions(query: string, dropdown: HTMLElement | null): Pr
       return;
     }
 
-    dropdown.innerHTML = data.data
+    const items: SearchSuggestion[] = data.data;
+    const movies: SearchSuggestion[] = items.filter((i: SearchSuggestion) => i.type === "movie");
+    const tracks: SearchSuggestion[] = items.filter((i: SearchSuggestion) => i.type === "track");
+
+    const posterSrc = (item: SearchSuggestion, slug: string): string => {
+      const raw: string = (item.image ?? "").trim();
+      if (raw) return safeUrl(raw.startsWith("uploads/") ? `${API_BASE}/static/${raw}` : raw);
+      return safeUrl(`https://picsum.photos/seed/${encodeURIComponent(slug)}/300/450`);
+    };
+
+    const movieCards: string = movies
+      .map((item: SearchSuggestion) => {
+        const slug: string = item.url.replace(/^\/movie\//, "");
+        return `<a class="search-card" href="/title/${escapeHtml(slug)}">
+          <img src="${posterSrc(item, slug)}" alt="" loading="lazy">
+          <span class="search-card-title">${escapeHtml(item.title)}</span>
+          <span class="search-card-sub">${escapeHtml(item.subtitle)}</span>
+        </a>`;
+      })
+      .join("");
+
+    const trackRows: string = tracks
       .map(
         (item: SearchSuggestion) => `
-      <a href="${safeUrl(item.url)}" style="display:flex;align-items:center;gap:var(--space-12);padding:var(--space-10) var(--space-16);border-bottom:var(--border-width) solid var(--border);transition:var(--transition);">
-        <img src="${safeUrl(item.image)}" style="width:40px;height:40px;border-radius:var(--radius-6);object-fit:cover;background:var(--bg-elevated);">
-        <div style="flex:1;min-width:0;">
-          <div style="font-weight:600;font-size:var(--font-size-md);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(item.title)}</div>
-          <div style="font-size:var(--font-size-2xs);color:var(--text-muted);">${escapeHtml(item.subtitle)}</div>
-        </div>
-        <span class="badge badge-${item.type === "movie" ? "hd" : "premium"}" style="font-size:var(--font-size-2xs);">${escapeHtml(item.type)}</span>
-      </a>
-    `,
+      <a class="search-track-row" href="${safeUrl(item.url)}">
+        <img src="${posterSrc(item, item.title)}" alt="" loading="lazy">
+        <span class="search-track-info">
+          <span class="search-track-title">${escapeHtml(item.title)}</span>
+          <span class="search-track-sub">${escapeHtml(item.subtitle)}</span>
+        </span>
+        <i class="fas fa-music search-track-icon"></i>
+      </a>`,
       )
       .join("");
 
-    // Survol et image en erreur : écouteurs (remplacent onmouseover/onmouseout/onerror)
-    dropdown.querySelectorAll("a").forEach((anchor: HTMLAnchorElement) => {
-      anchor.addEventListener("mouseover", () => {
-        anchor.style.background = "rgba(124,92,252,0.06)";
-      });
-      anchor.addEventListener("mouseout", () => {
-        anchor.style.background = "transparent";
-      });
-      const img: HTMLImageElement | null = anchor.querySelector("img");
-      img?.addEventListener("error", () => {
-        img.style.display = "none";
-      });
-    });
+    dropdown.innerHTML = `
+      ${movies.length ? `<div class="search-section-title">Films &amp; Séries</div><div class="search-grid">${movieCards}</div>` : ""}
+      ${tracks.length ? `<div class="search-section-title">Musiques</div>${trackRows}` : ""}
+      <a class="search-view-all" href="/movies?search=${encodeURIComponent(query)}"><span>Voir tous les résultats</span><i class="fas fa-arrow-right"></i></a>`;
 
-    Object.assign(dropdown.style, {
-      display: "block",
-      position: "absolute",
-      top: "100%",
-      left: "0",
-      right: "0",
-      background: "var(--bg-card)",
-      border: "1px solid var(--border)",
-      borderRadius: "var(--radius)",
-      maxHeight: "400px",
-      overflowY: "auto",
-      zIndex: "2000",
-      boxShadow: "var(--shadow)",
+    // Le positionnement (grille, largeur) vit dans styles.css.
+    dropdown.style.display = "block";
+
+    dropdown.querySelectorAll<HTMLImageElement>("img").forEach((img: HTMLImageElement) => {
+      img.addEventListener("error", () => {
+        img.style.opacity = "0";
+      });
     });
   } catch {
     /* ignore */

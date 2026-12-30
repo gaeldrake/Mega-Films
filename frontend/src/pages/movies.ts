@@ -11,6 +11,7 @@ const HTML = `<section class="catalog-page">
         <div class="section-header" style="text-align:left;">
             <h2><i class="fas fa-film" style="color:var(--primary)"></i> Films & Séries</h2>
             <p>Explorez notre catalogue complet</p>
+            <p id="searchInfo" style="margin-top:var(--space-8);color:var(--text-secondary);"></p>
         </div>
 
         <!-- Filters -->

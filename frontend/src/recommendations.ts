@@ -103,13 +103,14 @@ export function movieCard(m: Movie, opts?: MovieCardOptions): string {
       : rawPoster || `https://picsum.photos/seed/${encodeURIComponent(m.id)}/400/600`,
   );
   const href: string = `/movie/${encodeURIComponent(m.slug || "")}`;
+  const infoHref: string = `/title/${encodeURIComponent(m.slug || "")}`;
   const actions: string = opts
     ? `
         <div class="card-actions">
           <a class="card-act card-act-play" href="${href}" aria-label="Lecture" title="Lecture"><i class="fas fa-play"></i></a>
           ${opts.loggedIn ? `<button type="button" class="card-act card-act-list${opts.inWatchlist ? " is-in-list" : ""}" data-watchlist-toggle="${escapeHtml(m.id)}" aria-label="${opts.inWatchlist ? "Retirer de Ma liste" : "Ajouter à Ma liste"}" title="Ma liste"><i class="fas ${opts.inWatchlist ? "fa-check" : "fa-plus"}"></i></button>
           <button type="button" class="card-act card-act-like" data-like-movie="${escapeHtml(m.id)}" aria-label="Recommander ce film" title="J'aime"><i class="fas fa-thumbs-up"></i></button>` : ""}
-          <a class="card-act card-act-info" href="${href}" aria-label="Plus d'infos" title="Plus d'infos"><i class="fas fa-chevron-down"></i></a>
+          <a class="card-act card-act-info" href="${infoHref}" aria-label="Plus d'infos" title="Plus d'infos"><i class="fas fa-chevron-down"></i></a>
         </div>`
     : `<div class="overlay"><div class="play-overlay-btn"><i class="fas fa-play"></i></div></div>`;
   const pct: number | null =

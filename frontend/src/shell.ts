@@ -37,7 +37,9 @@ export function applyActiveNav(): void {
           ? path.startsWith("/movies")
           : key === "music"
             ? path.startsWith("/music")
-            : false;
+            : key === "mylist"
+              ? path.startsWith("/my-list")
+              : false;
     el.classList.toggle("active", active);
   });
 }

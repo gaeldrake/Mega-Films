@@ -350,7 +350,7 @@ async function loadBillboard(slug: string, signal: AbortSignal): Promise<void> {
     if (badgesEl) badgesEl.innerHTML = billboardBadgesHtml(movie);
     const href: string = `/movie/${encodeURIComponent(movie.slug)}`;
     byId<HTMLAnchorElement>("billboardPlay")?.setAttribute("href", href);
-    byId<HTMLAnchorElement>("billboardInfo")?.setAttribute("href", href);
+    byId<HTMLAnchorElement>("billboardInfo")?.setAttribute("href", `/title/${encodeURIComponent(movie.slug)}`);
     section.style.display = "";
   } catch {
     /* Bannière masquée : les sections ci-dessous restent fonctionnelles. */

@@ -23,10 +23,13 @@ def get_movies():
     quality = request.args.get('quality', '')
     featured = request.args.get('featured', '', type=str)
     trending = request.args.get('trending', '', type=str)
+    search = request.args.get('search', '')
 
     query = Movie.query.filter_by(is_published=True)
 
     # Filtres
+    if search:
+        query = query.filter(Movie.title.ilike(f'%{search}%'))
     if genre:
         query = query.filter(Movie.genres.any(Genre.slug == genre))
     if access:
