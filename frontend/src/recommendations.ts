@@ -47,19 +47,19 @@ function renderRecommendations(
   container.innerHTML = `
     <div class="section-header-row">
       <div>
-        <h2 style="display:flex;align-items:center;gap:10px;">
+        <h2 style="display:flex;align-items:center;gap:var(--space-10);">
           <i class="fas fa-magic" style="color:var(--primary);"></i> Pour vous
         </h2>
-        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;">${reasons}</div>
+        <div style="display:flex;gap:var(--space-16);flex-wrap:wrap;margin-top:6px;">${reasons}</div>
       </div>
     </div>
     ${movies?.length ? `
-      <h3 style="margin-bottom:16px;font-size:1rem;color:var(--text-secondary);">Films recommandés</h3>
+      <h3 style="margin-bottom:16px;font-size:var(--font-size-base);color:var(--text-secondary);">Films recommandés</h3>
       <div class="content-slider">${movies.map(movieCard).join("")}</div>
     ` : ""}
     ${data.tracks?.length ? `
-      <h3 style="margin:24px 0 16px;font-size:1rem;color:var(--text-secondary);">Musique recommandée</h3>
-      <div class="content-slider" style="gap:16px;">${data.tracks.map(trackCard).join("")}</div>
+      <h3 style="margin:var(--space-24) 0 var(--space-16);font-size:var(--font-size-base);color:var(--text-secondary);">Musique recommandée</h3>
+      <div class="content-slider" style="gap:var(--space-16);">${data.tracks.map(trackCard).join("")}</div>
     ` : ""}
   `;
 

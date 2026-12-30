@@ -33,7 +33,7 @@ function renderActivityChart(): void {
   let html = "";
   for (let i = 0; i < 30; i += 1) {
     const height: number = 10 + Math.floor(Math.random() * 90);
-    html += `<div style="flex:1;display:flex;flex-direction:column-reverse;gap:2px;height:100%;"><div class="chart-bar-v" style="background:rgba(124,92,252,0.3);border-radius:2px 2px 0 0;height:${height}%;transition:0.2s;"></div></div>`;
+    html += `<div style="flex:1;display:flex;flex-direction:column-reverse;gap:var(--space-2);height:100%;"><div class="chart-bar-v" style="background:rgba(124,92,252,0.3);border-radius:var(--radius-2) var(--radius-2) 0 0;height:${height}%;transition:0.2s;"></div></div>`;
   }
   chart.innerHTML = html;
 }
@@ -45,11 +45,11 @@ function planBar(name: string, count: number, color: string, total: number): str
   return `
     <div style="margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
-        <span style="font-size:0.85rem;color:var(--text-secondary);">${escapeHtml(name)}</span>
-        <span style="font-size:0.85rem;font-weight:700;color:${escapeHtml(color)};">${count} (${pct}%)</span>
+        <span style="font-size:var(--font-size-sm);color:var(--text-secondary);">${escapeHtml(name)}</span>
+        <span style="font-size:var(--font-size-sm);font-weight:700;color:${escapeHtml(color)};">${count} (${pct}%)</span>
       </div>
-      <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden;">
-        <div style="height:100%;width:${width}%;background:${escapeHtml(color)};border-radius:4px;transition:width 1s ease;"></div>
+      <div style="height:8px;background:var(--border);border-radius:var(--radius-4);overflow:hidden;">
+        <div style="height:100%;width:${width}%;background:${escapeHtml(color)};border-radius:var(--radius-4);transition:width 1s ease;"></div>
       </div>
     </div>`;
 }
@@ -59,11 +59,11 @@ function topMovieRow(movie: Movie, index: number): string {
         <tr>
           <td style="color:var(--text-muted);font-weight:700;">${index + 1}</td>
           <td>
-            <div style="display:flex;align-items:center;gap:10px;">
-              <img src="${posterUrl(movie.poster, movie.id)}" style="width:28px;height:42px;object-fit:cover;border-radius:4px;flex-shrink:0;">
+            <div style="display:flex;align-items:center;gap:var(--space-10);">
+              <img src="${posterUrl(movie.poster, movie.id)}" style="width:28px;height:42px;object-fit:cover;border-radius:var(--radius-4);flex-shrink:0;">
               <div>
-                <div style="font-size:0.85rem;font-weight:600;">${escapeHtml(movie.title)}</div>
-                <div style="font-size:0.72rem;color:var(--text-muted);">${escapeHtml(movie.year)}</div>
+                <div style="font-size:var(--font-size-sm);font-weight:600;">${escapeHtml(movie.title)}</div>
+                <div style="font-size:var(--font-size-2xs);color:var(--text-muted);">${escapeHtml(movie.year)}</div>
               </div>
             </div>
           </td>
@@ -77,11 +77,11 @@ function topTrackRow(track: Track, index: number): string {
         <tr>
           <td style="color:var(--text-muted);font-weight:700;">${index + 1}</td>
           <td>
-            <div style="display:flex;align-items:center;gap:10px;">
-              <img src="${coverUrl(track.cover, track.id)}" style="width:36px;height:36px;object-fit:cover;border-radius:6px;flex-shrink:0;">
+            <div style="display:flex;align-items:center;gap:var(--space-10);">
+              <img src="${coverUrl(track.cover, track.id)}" style="width:36px;height:36px;object-fit:cover;border-radius:var(--radius-6);flex-shrink:0;">
               <div>
-                <div style="font-size:0.85rem;font-weight:600;">${escapeHtml(track.title)}</div>
-                <div style="font-size:0.72rem;color:var(--text-muted);">${escapeHtml(track.artist?.name ?? "—")}</div>
+                <div style="font-size:var(--font-size-sm);font-weight:600;">${escapeHtml(track.title)}</div>
+                <div style="font-size:var(--font-size-2xs);color:var(--text-muted);">${escapeHtml(track.artist?.name ?? "—")}</div>
               </div>
             </div>
           </td>
@@ -134,7 +134,7 @@ export async function mountPage(ctx: PageContext): Promise<(() => void) | void> 
         moviesBody.innerHTML =
           response.data.top_movies.length > 0
             ? response.data.top_movies.map(topMovieRow).join("")
-            : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px;">Aucune donnée</td></tr>';
+            : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:var(--space-24);">Aucune donnée</td></tr>';
       }
   
       const tracksBody: HTMLElement | null = byId("topTracksBody");
@@ -142,7 +142,7 @@ export async function mountPage(ctx: PageContext): Promise<(() => void) | void> 
         tracksBody.innerHTML =
           response.data.top_tracks.length > 0
             ? response.data.top_tracks.map(topTrackRow).join("")
-            : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px;">Aucune donnée</td></tr>';
+            : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:var(--space-24);">Aucune donnée</td></tr>';
       }
   
       setVisibleById("adminLoading", false);

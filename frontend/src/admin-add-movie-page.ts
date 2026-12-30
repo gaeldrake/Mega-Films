@@ -35,13 +35,13 @@ function renderGenres(genres: Genre[]): void {
       ? genres
           .map(
             (genre: Genre) => `
-            <label class="genre-pill" style="display:flex;align-items:center;gap:7px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:50px;padding:6px 14px;cursor:pointer;transition:var(--transition);">
+            <label class="genre-pill" style="display:flex;align-items:center;gap:var(--space-7);background:var(--bg-elevated);border:var(--border-width) solid var(--border);border-radius:var(--radius-pill);padding:var(--space-6) var(--space-14);cursor:pointer;transition:var(--transition);">
               <input type="checkbox" name="genres" value="${genre.id}" style="accent-color:var(--primary);cursor:pointer;">
-              <span style="font-size:0.85rem;">${escapeHtml(genre.name)}</span>
+              <span style="font-size:var(--font-size-sm);">${escapeHtml(genre.name)}</span>
             </label>`,
           )
           .join("")
-      : '<p style="color:var(--text-muted);font-size:0.85rem;">Aucun genre disponible.</p>';
+      : '<p style="color:var(--text-muted);font-size:var(--font-size-sm);">Aucun genre disponible.</p>';
 }
 
 function bindPosterPreview(): void {

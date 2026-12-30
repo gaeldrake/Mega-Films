@@ -68,9 +68,9 @@ const HTML = `<div class="auth-page">
         <!-- Forgot Password Form -->
         <form id="forgotForm" class="auth-form" style="display:none;">
             <div style="text-align:center;margin-bottom:24px;">
-                <i class="fas fa-envelope" style="font-size:2rem;color:var(--primary);margin-bottom:12px;"></i>
+                <i class="fas fa-envelope" style="font-size:var(--font-size-page);color:var(--primary);margin-bottom:12px;"></i>
                 <h3>Mot de passe oublié</h3>
-                <p style="color:var(--text-secondary);font-size:0.9rem;">Entrez votre email pour recevoir un lien de réinitialisation.</p>
+                <p style="color:var(--text-secondary);font-size:var(--font-size-md);">Entrez votre email pour recevoir un lien de réinitialisation.</p>
             </div>
             <div class="form-group">
                 <label for="forgotEmail">Adresse email</label>
@@ -80,7 +80,7 @@ const HTML = `<div class="auth-page">
                 <i class="fas fa-paper-plane"></i> Envoyer le lien
             </button>
             <div style="text-align:center;margin-top:16px;">
-                <a href="#" style="color:var(--primary-light);font-size:0.9rem;">
+                <a href="#" style="color:var(--primary-light);font-size:var(--font-size-md);">
                     <i class="fas fa-arrow-left"></i> Retour à la connexion
                 </a>
             </div>

@@ -9,13 +9,13 @@ import adminClose from "../../partials/admin-close.html?raw";
 import adminOpen from "../../partials/admin-open.html?raw";
 import type { PageContext } from "../router";
 
-const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;padding:60px;color:var(--text-muted);">
-    <i class="fas fa-spinner fa-spin" style="font-size:2rem;"></i>
+const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;padding:var(--space-60);color:var(--text-muted);">
+    <i class="fas fa-spinner fa-spin" style="font-size:var(--font-size-page);"></i>
     <p style="margin-top:12px;">Chargement...</p>
 </div>
 
-<div id="adminError" style="display:none;text-align:center;padding:60px;color:var(--text-muted);">
-    <i class="fas fa-exclamation-circle" style="font-size:2rem;"></i>
+<div id="adminError" style="display:none;text-align:center;padding:var(--space-60);color:var(--text-muted);">
+    <i class="fas fa-exclamation-circle" style="font-size:var(--font-size-page);"></i>
     <p style="margin-top:12px;" id="adminErrorMessage">Impossible de charger les données.</p>
     <button type="button" class="btn btn-outline btn-sm" style="margin-top:12px;" id="adminRetryBtn">Réessayer</button>
 </div>

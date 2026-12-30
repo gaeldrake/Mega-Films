@@ -9,13 +9,13 @@ import adminClose from "../../partials/admin-close.html?raw";
 import adminOpen from "../../partials/admin-open.html?raw";
 import type { PageContext } from "../router";
 
-const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;padding:60px;color:var(--text-muted);">
-    <i class="fas fa-spinner fa-spin" style="font-size:2rem;"></i>
+const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;padding:var(--space-60);color:var(--text-muted);">
+    <i class="fas fa-spinner fa-spin" style="font-size:var(--font-size-page);"></i>
     <p style="margin-top:12px;">Chargement...</p>
 </div>
 
-<div id="adminError" style="display:none;text-align:center;padding:60px;color:var(--text-muted);">
-    <i class="fas fa-exclamation-circle" style="font-size:2rem;"></i>
+<div id="adminError" style="display:none;text-align:center;padding:var(--space-60);color:var(--text-muted);">
+    <i class="fas fa-exclamation-circle" style="font-size:var(--font-size-page);"></i>
     <p style="margin-top:12px;" id="adminErrorMessage">Impossible de charger les données.</p>
     <button type="button" class="btn btn-outline btn-sm" style="margin-top:12px;" id="adminRetryBtn">Réessayer</button>
 </div>
@@ -26,7 +26,7 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
     <h1>Tableau de bord</h1>
     <p>Bienvenue, <span id="welcomeUsername"></span> — Voici l'état de la plateforme.</p>
   </div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+  <div style="display:flex;gap:var(--space-10);flex-wrap:wrap;">
     <a href="/admin/movies/add" class="btn btn-outline btn-sm"><i class="fas fa-plus"></i> Film</a>
     <a href="/admin/music/add" class="btn btn-primary btn-sm"><i class="fas fa-music"></i> Piste</a>
   </div>
@@ -86,7 +86,7 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
   </a>
 </div>
 
-<div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;align-items:start;">
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:var(--space-20);align-items:start;">
 
   <!-- Derniers inscrits -->
   <div class="table-card">
@@ -103,14 +103,14 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
   </div>
 
   <!-- Sidebar stats -->
-  <div style="display:flex;flex-direction:column;gap:18px;">
+  <div style="display:flex;flex-direction:column;gap:var(--space-18);">
 
     <div class="chart-card">
       <h3><i class="fas fa-euro-sign" style="color:var(--success);margin-right:8px;"></i>Revenus du mois</h3>
-      <div style="font-size:2.2rem;font-weight:800;font-family:var(--font-display);color:var(--success);margin:12px 0;" id="monthlyRevenue">
+      <div style="font-size:var(--font-size-3xl);font-weight:800;font-family:var(--font-display);color:var(--success);margin:var(--space-12) 0;" id="monthlyRevenue">
         0€
       </div>
-      <div style="font-size:0.8rem;color:var(--text-muted);">Paiements complétés ce mois</div>
+      <div style="font-size:var(--font-size-xs);color:var(--text-muted);">Paiements complétés ce mois</div>
     </div>
 
     <div class="chart-card">
@@ -118,7 +118,7 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
       <div id="planDistribution"></div>
     </div>
 
-    <div class="chart-card" style="padding:18px;">
+    <div class="chart-card" style="padding:var(--space-18);">
       <h3 style="margin-bottom:14px;"><i class="fas fa-fire" style="color:var(--danger);margin-right:8px;"></i>Top Films</h3>
       <div id="topMoviesList"></div>
     </div>
@@ -130,7 +130,7 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
 <div class="table-card" style="margin-top:20px;">
   <div class="table-header">
     <h3><i class="fas fa-film" style="color:var(--accent);margin-right:8px;"></i>Films populaires</h3>
-    <div style="display:flex;gap:8px;">
+    <div style="display:flex;gap:var(--space-8);">
       <a href="/admin/movies/add" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Ajouter</a>
       <a href="/admin/movies" class="btn btn-outline btn-sm">Voir tout</a>
     </div>

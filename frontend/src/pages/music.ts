@@ -15,10 +15,10 @@ const HTML = `<section class="catalog-page">
 
         <!-- Top Artists Horizontal -->
         <div style="margin-bottom:48px;display:none;" id="topArtistsSection">
-            <h3 style="margin-bottom:20px;font-size:1.2rem;">
+            <h3 style="margin-bottom:20px;font-size:var(--font-size-lg);">
                 <i class="fas fa-star" style="color:var(--warning);margin-right:8px;"></i> Artistes Populaires
             </h3>
-            <div class="content-slider" style="gap:16px;" id="topArtistsSlider"></div>
+            <div class="content-slider" style="gap:var(--space-16);" id="topArtistsSlider"></div>
         </div>
 
         <!-- Tabs -->
@@ -41,15 +41,15 @@ const HTML = `<section class="catalog-page">
         </div>
 
         <!-- Loading -->
-        <div style="text-align:center;padding:80px 20px;" id="musicLoading">
-            <i class="fas fa-spinner fa-spin" style="font-size:3rem;color:var(--text-muted);margin-bottom:16px;"></i>
+        <div style="text-align:center;padding:var(--space-80) var(--space-20);" id="musicLoading">
+            <i class="fas fa-spinner fa-spin" style="font-size:var(--font-size-4xl);color:var(--text-muted);margin-bottom:16px;"></i>
             <h3 style="color:var(--text-secondary);">Chargement...</h3>
             <p style="color:var(--text-muted);">Récupération des pistes.</p>
         </div>
 
         <!-- Error -->
-        <div style="text-align:center;padding:80px 20px;display:none;" id="musicError">
-            <i class="fas fa-exclamation-circle" style="font-size:3rem;color:var(--text-muted);margin-bottom:16px;"></i>
+        <div style="text-align:center;padding:var(--space-80) var(--space-20);display:none;" id="musicError">
+            <i class="fas fa-exclamation-circle" style="font-size:var(--font-size-4xl);color:var(--text-muted);margin-bottom:16px;"></i>
             <h3 style="color:var(--text-secondary);">Erreur de chargement</h3>
             <p style="color:var(--text-muted);" id="musicErrorMessage">Impossible de charger les pistes.</p>
             <button type="button" class="btn btn-outline" style="margin-top:16px;" id="musicRetryBtn">Réessayer</button>
@@ -59,8 +59,8 @@ const HTML = `<section class="catalog-page">
         <div class="music-grid" id="musicGrid"></div>
 
         <!-- Empty state -->
-        <div style="text-align:center;padding:80px 20px;display:none;" id="musicEmpty">
-            <i class="fas fa-music" style="font-size:3rem;color:var(--text-muted);margin-bottom:16px;"></i>
+        <div style="text-align:center;padding:var(--space-80) var(--space-20);display:none;" id="musicEmpty">
+            <i class="fas fa-music" style="font-size:var(--font-size-4xl);color:var(--text-muted);margin-bottom:16px;"></i>
             <h3 style="color:var(--text-secondary);">Aucune piste trouvée</h3>
             <a href="/music" class="btn btn-outline" style="margin-top:16px;">Voir tout</a>
         </div>
@@ -70,15 +70,15 @@ const HTML = `<section class="catalog-page">
             <h3 style="margin-bottom:24px;">
                 <i class="fas fa-list" style="color:var(--accent);margin-right:8px;"></i> Liste des pistes
             </h3>
-            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;">
+            <div style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius-lg);overflow:hidden;">
                 <table style="width:100%;border-collapse:collapse;">
                     <thead>
-                        <tr style="border-bottom:1px solid var(--border);">
-                            <th style="padding:14px 20px;text-align:left;color:var(--text-muted);font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">#</th>
-                            <th style="padding:14px 20px;text-align:left;color:var(--text-muted);font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Titre</th>
-                            <th style="padding:14px 20px;text-align:left;color:var(--text-muted);font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Artiste</th>
-                            <th style="padding:14px 20px;text-align:center;color:var(--text-muted);font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;"><i class="fas fa-play"></i></th>
-                            <th style="padding:14px 20px;text-align:right;color:var(--text-muted);font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;"><i class="fas fa-clock"></i></th>
+                        <tr style="border-bottom:var(--border-width) solid var(--border);">
+                            <th style="padding:var(--space-14) var(--space-20);text-align:left;color:var(--text-muted);font-size:var(--font-size-xs);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">#</th>
+                            <th style="padding:var(--space-14) var(--space-20);text-align:left;color:var(--text-muted);font-size:var(--font-size-xs);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Titre</th>
+                            <th style="padding:var(--space-14) var(--space-20);text-align:left;color:var(--text-muted);font-size:var(--font-size-xs);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Artiste</th>
+                            <th style="padding:var(--space-14) var(--space-20);text-align:center;color:var(--text-muted);font-size:var(--font-size-xs);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;"><i class="fas fa-play"></i></th>
+                            <th style="padding:var(--space-14) var(--space-20);text-align:right;color:var(--text-muted);font-size:var(--font-size-xs);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;"><i class="fas fa-clock"></i></th>
                         </tr>
                     </thead>
                     <tbody id="trackListBody"></tbody>
@@ -87,7 +87,7 @@ const HTML = `<section class="catalog-page">
         </div>
 
         <!-- Pagination -->
-        <div style="display:none;justify-content:center;gap:8px;margin-top:48px;" id="musicPagination"></div>
+        <div style="display:none;justify-content:center;gap:var(--space-8);margin-top:48px;" id="musicPagination"></div>
     </div>
 </section>`;
 

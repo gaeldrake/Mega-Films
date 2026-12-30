@@ -14,10 +14,10 @@ const HTML = `<section class="pricing-section">
         </div>
 
         <!-- Current Plan Banner -->
-        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px 24px;margin-bottom:40px;display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;max-width:1000px;margin-left:auto;margin-right:auto;" id="currentPlanBanner">
+        <div style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius);padding:var(--space-20) var(--space-24);margin-bottom:40px;display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-16);max-width:1000px;margin-left:auto;margin-right:auto;" id="currentPlanBanner">
             <div>
                 <div style="font-weight:700;">Votre plan actuel : <span id="currentPlanName"></span></div>
-                <div style="color:var(--text-muted);font-size:0.85rem;display:none;" id="subscriptionExpiry"></div>
+                <div style="color:var(--text-muted);font-size:var(--font-size-sm);display:none;" id="subscriptionExpiry"></div>
             </div>
             <button class="btn btn-outline btn-sm" id="cancelSubscriptionBtn" style="display:none;">Annuler l'abonnement</button>
         </div>
@@ -121,52 +121,52 @@ const HTML = `<section class="pricing-section">
         </div>
 
         <!-- FAQ -->
-        <div style="max-width:700px;margin:80px auto 0;">
-            <h3 style="text-align:center;margin-bottom:32px;font-size:1.5rem;">Questions Fréquentes</h3>
+        <div style="max-width:700px;margin:var(--space-80) auto 0;">
+            <h3 style="text-align:center;margin-bottom:32px;font-size:var(--font-size-xl);">Questions Fréquentes</h3>
             <div id="faqList">
-                <div class="faq-item" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;">
-                    <button class="faq-toggle" style="width:100%;padding:20px 24px;background:none;border:none;color:var(--text-primary);font-size:1rem;font-weight:600;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+                <div class="faq-item" style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;">
+                    <button class="faq-toggle" style="width:100%;padding:var(--space-20) var(--space-24);background:none;border:none;color:var(--text-primary);font-size:var(--font-size-base);font-weight:600;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
                         Puis-je regarder gratuitement ?
                         <i class="fas fa-chevron-down" style="transition:transform 0.3s;"></i>
                     </button>
                     <div class="faq-content" style="max-height:0;overflow:hidden;transition:max-height 0.3s ease;">
-                        <p style="padding:0 24px 20px;color:var(--text-secondary);line-height:1.7;">Oui ! Mega Films propose un large catalogue gratuit avec publicités. Vous pouvez regarder des films, séries et écouter de la musique sans payer.</p>
+                        <p style="padding:0 var(--space-24) var(--space-20);color:var(--text-secondary);line-height:1.7;">Oui ! Mega Films propose un large catalogue gratuit avec publicités. Vous pouvez regarder des films, séries et écouter de la musique sans payer.</p>
                     </div>
                 </div>
-                <div class="faq-item" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;">
-                    <button class="faq-toggle" style="width:100%;padding:20px 24px;background:none;border:none;color:var(--text-primary);font-size:1rem;font-weight:600;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+                <div class="faq-item" style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;">
+                    <button class="faq-toggle" style="width:100%;padding:var(--space-20) var(--space-24);background:none;border:none;color:var(--text-primary);font-size:var(--font-size-base);font-weight:600;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
                         Comment annuler mon abonnement ?
                         <i class="fas fa-chevron-down" style="transition:transform 0.3s;"></i>
                     </button>
                     <div class="faq-content" style="max-height:0;overflow:hidden;transition:max-height 0.3s ease;">
-                        <p style="padding:0 24px 20px;color:var(--text-secondary);line-height:1.7;">Vous pouvez annuler à tout moment depuis votre profil. Aucuns frais d'annulation ne sont appliqués. Vous conservez l'accès jusqu'à la fin de la période payée.</p>
+                        <p style="padding:0 var(--space-24) var(--space-20);color:var(--text-secondary);line-height:1.7;">Vous pouvez annuler à tout moment depuis votre profil. Aucuns frais d'annulation ne sont appliqués. Vous conservez l'accès jusqu'à la fin de la période payée.</p>
                     </div>
                 </div>
-                <div class="faq-item" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;">
-                    <button class="faq-toggle" style="width:100%;padding:20px 24px;background:none;border:none;color:var(--text-primary);font-size:1rem;font-weight:600;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+                <div class="faq-item" style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;">
+                    <button class="faq-toggle" style="width:100%;padding:var(--space-20) var(--space-24);background:none;border:none;color:var(--text-primary);font-size:var(--font-size-base);font-weight:600;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
                         Puis-je télécharger des contenus ?
                         <i class="fas fa-chevron-down" style="transition:transform 0.3s;"></i>
                     </button>
                     <div class="faq-content" style="max-height:0;overflow:hidden;transition:max-height 0.3s ease;">
-                        <p style="padding:0 24px 20px;color:var(--text-secondary);line-height:1.7;">Le téléchargement est disponible exclusivement pour les abonnés Premium et Famille. Vous pouvez télécharger films, séries et musiques pour les regarder hors connexion.</p>
+                        <p style="padding:0 var(--space-24) var(--space-20);color:var(--text-secondary);line-height:1.7;">Le téléchargement est disponible exclusivement pour les abonnés Premium et Famille. Vous pouvez télécharger films, séries et musiques pour les regarder hors connexion.</p>
                     </div>
                 </div>
-                <div class="faq-item" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;">
-                    <button class="faq-toggle" style="width:100%;padding:20px 24px;background:none;border:none;color:var(--text-primary);font-size:1rem;font-weight:600;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+                <div class="faq-item" style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;">
+                    <button class="faq-toggle" style="width:100%;padding:var(--space-20) var(--space-24);background:none;border:none;color:var(--text-primary);font-size:var(--font-size-base);font-weight:600;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
                         Sur quels appareils puis-je regarder ?
                         <i class="fas fa-chevron-down" style="transition:transform 0.3s;"></i>
                     </button>
                     <div class="faq-content" style="max-height:0;overflow:hidden;transition:max-height 0.3s ease;">
-                        <p style="padding:0 24px 20px;color:var(--text-secondary);line-height:1.7;">Mega Films est disponible sur navigateur web, smartphone (iOS/Android), tablette, Smart TV, PlayStation, Xbox, et plus encore.</p>
+                        <p style="padding:0 var(--space-24) var(--space-20);color:var(--text-secondary);line-height:1.7;">Mega Films est disponible sur navigateur web, smartphone (iOS/Android), tablette, Smart TV, PlayStation, Xbox, et plus encore.</p>
                     </div>
                 </div>
-                <div class="faq-item" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;">
-                    <button class="faq-toggle" style="width:100%;padding:20px 24px;background:none;border:none;color:var(--text-primary);font-size:1rem;font-weight:600;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+                <div class="faq-item" style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;">
+                    <button class="faq-toggle" style="width:100%;padding:var(--space-20) var(--space-24);background:none;border:none;color:var(--text-primary);font-size:var(--font-size-base);font-weight:600;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
                         Y a-t-il un engagement ?
                         <i class="fas fa-chevron-down" style="transition:transform 0.3s;"></i>
                     </button>
                     <div class="faq-content" style="max-height:0;overflow:hidden;transition:max-height 0.3s ease;">
-                        <p style="padding:0 24px 20px;color:var(--text-secondary);line-height:1.7;">Non, aucun engagement. Vous pouvez annuler votre abonnement à tout moment, sans frais supplémentaires.</p>
+                        <p style="padding:0 var(--space-24) var(--space-20);color:var(--text-secondary);line-height:1.7;">Non, aucun engagement. Vous pouvez annuler votre abonnement à tout moment, sans frais supplémentaires.</p>
                     </div>
                 </div>
             </div>

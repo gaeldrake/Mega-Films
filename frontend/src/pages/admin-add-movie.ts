@@ -9,13 +9,13 @@ import adminClose from "../../partials/admin-close.html?raw";
 import adminOpen from "../../partials/admin-open.html?raw";
 import type { PageContext } from "../router";
 
-const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;padding:60px;color:var(--text-muted);">
-    <i class="fas fa-spinner fa-spin" style="font-size:2rem;"></i>
+const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;padding:var(--space-60);color:var(--text-muted);">
+    <i class="fas fa-spinner fa-spin" style="font-size:var(--font-size-page);"></i>
     <p style="margin-top:12px;">Chargement...</p>
 </div>
 
-<div id="adminError" style="display:none;text-align:center;padding:60px;color:var(--text-muted);">
-    <i class="fas fa-exclamation-circle" style="font-size:2rem;"></i>
+<div id="adminError" style="display:none;text-align:center;padding:var(--space-60);color:var(--text-muted);">
+    <i class="fas fa-exclamation-circle" style="font-size:var(--font-size-page);"></i>
     <p style="margin-top:12px;" id="adminErrorMessage">Impossible de charger les données.</p>
     <button type="button" class="btn btn-outline btn-sm" style="margin-top:12px;" id="adminRetryBtn">Réessayer</button>
 </div>
@@ -29,9 +29,9 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
 <p id="formError" style="display:none;color:var(--danger);margin-bottom:16px;"></p>
 
 <form method="POST" action="/api/movies" enctype="multipart/form-data" id="addMovieForm">
-  <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;align-items:start;">
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:var(--space-20);align-items:start;">
 
-    <div style="display:flex;flex-direction:column;gap:20px;">
+    <div style="display:flex;flex-direction:column;gap:var(--space-20);">
       <div class="form-panel">
         <div class="form-panel-header"><i class="fas fa-film"></i><h3>Informations principales</h3></div>
         <div class="form-panel-body">
@@ -95,46 +95,46 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
       <div class="form-panel">
         <div class="form-panel-header"><i class="fas fa-tag"></i><h3>Genres</h3></div>
         <div class="form-panel-body">
-          <div style="display:flex;flex-wrap:wrap;gap:10px;" id="genresContainer">
-            <p style="color:var(--text-muted);font-size:0.85rem;">Chargement...</p>
+          <div style="display:flex;flex-wrap:wrap;gap:var(--space-10);" id="genresContainer">
+            <p style="color:var(--text-muted);font-size:var(--font-size-sm);">Chargement...</p>
           </div>
         </div>
       </div>
     </div>
 
-    <div style="display:flex;flex-direction:column;gap:20px;">
+    <div style="display:flex;flex-direction:column;gap:var(--space-20);">
       <div class="form-panel">
         <div class="form-panel-header"><i class="fas fa-image"></i><h3>Affiche</h3></div>
         <div class="form-panel-body">
-          <div id="posterPreview" style="width:100%;aspect-ratio:2/3;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:14px;display:flex;align-items:center;justify-content:center;">
-            <i class="fas fa-image" style="font-size:2rem;opacity:0.3;color:var(--text-muted);"></i>
+          <div id="posterPreview" style="width:100%;aspect-ratio:2/3;background:var(--bg-elevated);border:var(--border-width) solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:14px;display:flex;align-items:center;justify-content:center;">
+            <i class="fas fa-image" style="font-size:var(--font-size-page);opacity:0.3;color:var(--text-muted);"></i>
           </div>
           <label class="form-label">Fichier affiche</label>
-          <input type="file" name="poster" accept="image/*" class="admin-input" style="padding:8px;" id="fPoster">
+          <input type="file" name="poster" accept="image/*" class="admin-input" style="padding:var(--space-8);" id="fPoster">
         </div>
       </div>
 
       <div class="form-panel">
         <div class="form-panel-header"><i class="fas fa-toggle-on"></i><h3>Visibilité</h3></div>
         <div class="form-panel-body">
-          <div style="display:flex;flex-direction:column;gap:10px;">
-            <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;">
-              <span style="font-size:0.88rem;font-weight:600;">Publié</span>
+          <div style="display:flex;flex-direction:column;gap:var(--space-10);">
+            <label style="display:flex;align-items:center;justify-content:space-between;padding:var(--space-10) var(--space-14);background:var(--bg-elevated);border:var(--border-width) solid var(--border);border-radius:var(--radius);cursor:pointer;">
+              <span style="font-size:var(--font-size-sm);font-weight:600;">Publié</span>
               <input type="checkbox" name="is_published" value="on" checked style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer;" id="fIsPublished">
             </label>
-            <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;">
-              <span style="font-size:0.88rem;font-weight:600;">Mis en avant</span>
+            <label style="display:flex;align-items:center;justify-content:space-between;padding:var(--space-10) var(--space-14);background:var(--bg-elevated);border:var(--border-width) solid var(--border);border-radius:var(--radius);cursor:pointer;">
+              <span style="font-size:var(--font-size-sm);font-weight:600;">Mis en avant</span>
               <input type="checkbox" name="is_featured" value="on" style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer;" id="fIsFeatured">
             </label>
-            <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;">
-              <span style="font-size:0.88rem;font-weight:600;">Tendance</span>
+            <label style="display:flex;align-items:center;justify-content:space-between;padding:var(--space-10) var(--space-14);background:var(--bg-elevated);border:var(--border-width) solid var(--border);border-radius:var(--radius);cursor:pointer;">
+              <span style="font-size:var(--font-size-sm);font-weight:600;">Tendance</span>
               <input type="checkbox" name="is_trending" value="on" style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer;" id="fIsTrending">
             </label>
           </div>
         </div>
       </div>
 
-      <button type="submit" class="btn btn-primary w-full" style="justify-content:center;padding:14px;" id="submitBtn">
+      <button type="submit" class="btn btn-primary w-full" style="justify-content:center;padding:var(--space-14);" id="submitBtn">
         <i class="fas fa-plus-circle"></i> Ajouter le film
       </button>
       <a href="/admin/movies" class="btn btn-outline w-full" style="justify-content:center;">Annuler</a>

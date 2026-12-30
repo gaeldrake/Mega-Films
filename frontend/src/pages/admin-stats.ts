@@ -9,13 +9,13 @@ import adminClose from "../../partials/admin-close.html?raw";
 import adminOpen from "../../partials/admin-open.html?raw";
 import type { PageContext } from "../router";
 
-const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;padding:60px;color:var(--text-muted);">
-    <i class="fas fa-spinner fa-spin" style="font-size:2rem;"></i>
+const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;padding:var(--space-60);color:var(--text-muted);">
+    <i class="fas fa-spinner fa-spin" style="font-size:var(--font-size-page);"></i>
     <p style="margin-top:12px;">Chargement...</p>
 </div>
 
-<div id="adminError" style="display:none;text-align:center;padding:60px;color:var(--text-muted);">
-    <i class="fas fa-exclamation-circle" style="font-size:2rem;"></i>
+<div id="adminError" style="display:none;text-align:center;padding:var(--space-60);color:var(--text-muted);">
+    <i class="fas fa-exclamation-circle" style="font-size:var(--font-size-page);"></i>
     <p style="margin-top:12px;" id="adminErrorMessage">Impossible de charger les données.</p>
     <button type="button" class="btn btn-outline btn-sm" style="margin-top:12px;" id="adminRetryBtn">Réessayer</button>
 </div>
@@ -60,19 +60,19 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
   </div>
 </div>
 
-<div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-bottom:20px;">
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:var(--space-20);margin-bottom:20px;">
 
   <!-- Activité journalière simulée -->
   <div class="chart-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
       <h3><i class="fas fa-chart-bar" style="color:var(--primary-light);margin-right:8px;"></i>Activité (30 jours)</h3>
-      <div style="display:flex;gap:16px;font-size:0.78rem;">
-        <span><span style="width:10px;height:3px;background:var(--primary);border-radius:2px;display:inline-block;vertical-align:middle;margin-right:4px;"></span>Vues</span>
-        <span><span style="width:10px;height:3px;background:var(--accent);border-radius:2px;display:inline-block;vertical-align:middle;margin-right:4px;"></span>Écoutes</span>
+      <div style="display:flex;gap:var(--space-16);font-size:var(--font-size-xs);">
+        <span><span style="width:10px;height:3px;background:var(--primary);border-radius:var(--radius-2);display:inline-block;vertical-align:middle;margin-right:4px;"></span>Vues</span>
+        <span><span style="width:10px;height:3px;background:var(--accent);border-radius:var(--radius-2);display:inline-block;vertical-align:middle;margin-right:4px;"></span>Écoutes</span>
       </div>
     </div>
-    <div style="display:flex;align-items:flex-end;gap:4px;height:120px;" id="actChart"></div>
-    <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:0.7rem;color:var(--text-muted);">
+    <div style="display:flex;align-items:flex-end;gap:var(--space-4);height:120px;" id="actChart"></div>
+    <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:var(--font-size-2xs);color:var(--text-muted);">
       <span>J-30</span><span>J-20</span><span>J-10</span><span>Aujourd'hui</span>
     </div>
   </div>
@@ -82,21 +82,21 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
     <h3 style="margin-bottom:20px;"><i class="fas fa-users" style="color:var(--warning);margin-right:8px;"></i>Répartition utilisateurs</h3>
     <div id="planDistribution"></div>
 
-    <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+    <div style="margin-top:20px;padding-top:16px;border-top:var(--border-width) solid var(--border);display:grid;grid-template-columns:1fr 1fr;gap:var(--space-10);">
       <div style="text-align:center;">
-        <div style="font-size:1.4rem;font-weight:800;font-family:var(--font-display);color:var(--primary-light);" id="sideMovies">0</div>
-        <div style="font-size:0.75rem;color:var(--text-muted);">Films</div>
+        <div style="font-size:var(--font-size-xl);font-weight:800;font-family:var(--font-display);color:var(--primary-light);" id="sideMovies">0</div>
+        <div style="font-size:var(--font-size-2xs);color:var(--text-muted);">Films</div>
       </div>
       <div style="text-align:center;">
-        <div style="font-size:1.4rem;font-weight:800;font-family:var(--font-display);color:var(--accent);" id="sideTracks">0</div>
-        <div style="font-size:0.75rem;color:var(--text-muted);">Pistes</div>
+        <div style="font-size:var(--font-size-xl);font-weight:800;font-family:var(--font-display);color:var(--accent);" id="sideTracks">0</div>
+        <div style="font-size:var(--font-size-2xs);color:var(--text-muted);">Pistes</div>
       </div>
     </div>
   </div>
 </div>
 
 <!-- Top Content -->
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-20);">
 
   <div class="table-card">
     <div class="table-header">

@@ -171,10 +171,10 @@ export function initLoginPage(signal?: AbortSignal): void {
 
     if (password.length > 0) {
       el.innerHTML = `
-            <div style="height:4px;background:var(--border);border-radius:2px;overflow:hidden;">
-                <div style="height:100%;width:${pct}%;background:${colors[strength - 1] || colors[0]};transition:all 0.3s;border-radius:2px;"></div>
+            <div style="height:4px;background:var(--border);border-radius:var(--radius-2);overflow:hidden;">
+                <div style="height:100%;width:${pct}%;background:${colors[strength - 1] || colors[0]};transition:all 0.3s;border-radius:var(--radius-2);"></div>
             </div>
-            <span style="font-size:0.75rem;color:${colors[strength - 1] || colors[0]};margin-top:4px;display:block;">${labels[strength - 1] || labels[0]}</span>
+            <span style="font-size:var(--font-size-2xs);color:${colors[strength - 1] || colors[0]};margin-top:4px;display:block;">${labels[strength - 1] || labels[0]}</span>
         `;
     } else {
       el.innerHTML = "";

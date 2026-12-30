@@ -32,7 +32,7 @@ function capitalize(text: string): string {
 function userRow(user: AdminUser): string {
   const initial: string = (user.username.charAt(0) || "?").toUpperCase();
   const adminBadge: string = user.is_admin
-    ? ' <span style="font-size:0.6rem;background:rgba(255,77,109,0.15);color:var(--danger);padding:1px 6px;border-radius:4px;vertical-align:middle;">ADMIN</span>'
+    ? ' <span style="font-size:var(--font-size-2xs);background:rgba(255,77,109,0.15);color:var(--danger);padding:1px var(--space-6);border-radius:var(--radius-4);vertical-align:middle;">ADMIN</span>'
     : "";
   const planBadge: string =
     user.plan !== "free"
@@ -50,7 +50,7 @@ function userRow(user: AdminUser): string {
     const planButtons: string = PLANS.map(
       (plan: string) =>
         `<button data-change-plan-user="${user.id}" data-change-plan-value="${plan}"
-                          style="display:block;width:100%;text-align:left;padding:8px 10px;background:none;border:none;color:var(--text-secondary);font-size:0.83rem;cursor:pointer;border-radius:4px;"
+                          style="display:block;width:100%;text-align:left;padding:var(--space-8) var(--space-10);background:none;border:none;color:var(--text-secondary);font-size:var(--font-size-sm);cursor:pointer;border-radius:var(--radius-4);"
                           >${capitalize(plan)}${user.plan === plan ? " ✓" : ""}</button>`,
     ).join("");
     actions = `
@@ -64,7 +64,7 @@ function userRow(user: AdminUser): string {
                         data-plan-menu-user="${user.id}">
                   <i class="fas fa-crown"></i>
                 </button>
-                <div id="plan-menu-${user.id}" style="display:none;position:absolute;right:0;top:36px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:6px;z-index:100;min-width:130px;box-shadow:var(--shadow);">
+                <div id="plan-menu-${user.id}" style="display:none;position:absolute;right:0;top:36px;background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius);padding:var(--space-6);z-index:100;min-width:130px;box-shadow:var(--shadow);">
                   ${planButtons}
                 </div>
               </div>`;
@@ -74,17 +74,17 @@ function userRow(user: AdminUser): string {
         <tr>
           <td>
             <div class="table-item">
-              <div style="width:38px;height:38px;border-radius:50%;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.9rem;color:white;flex-shrink:0;">${escapeHtml(initial)}</div>
+              <div style="width:38px;height:38px;border-radius:50%;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:var(--font-size-md);color:white;flex-shrink:0;">${escapeHtml(initial)}</div>
               <div class="table-item-info">
                 <strong>${escapeHtml(user.username)}${adminBadge}</strong>
                 <span>ID #${user.id}</span>
               </div>
             </div>
           </td>
-          <td style="font-size:0.82rem;color:var(--text-muted);">${escapeHtml(user.email)}</td>
+          <td style="font-size:var(--font-size-sm);color:var(--text-muted);">${escapeHtml(user.email)}</td>
           <td>${planBadge}</td>
           <td>${status}</td>
-          <td style="font-size:0.8rem;color:var(--text-muted);">${formatDateFr(user.created_at)}</td>
+          <td style="font-size:var(--font-size-xs);color:var(--text-muted);">${formatDateFr(user.created_at)}</td>
           <td>
             <div class="table-actions">${actions}
             </div>
@@ -250,7 +250,7 @@ async function loadUsers(): Promise<void> {
       body.innerHTML =
         response.data.length > 0
           ? response.data.map(userRow).join("")
-          : '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:48px;">Aucun utilisateur</td></tr>';
+          : '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:var(--space-48);">Aucun utilisateur</td></tr>';
       bindRowActions(body);
     }
 

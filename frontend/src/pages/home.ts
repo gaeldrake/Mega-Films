@@ -49,9 +49,9 @@ const HOME_HTML = `<!-- HERO -->
         <h2><i class="fas fa-fire" style="color:var(--danger);margin-right:8px;"></i> Tendances du Moment</h2>
         <p style="color:var(--text-muted);">Les films les plus regardés cette semaine</p>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <button type="button" class="btn btn-outline btn-sm" id="trendingPrevBtn" aria-label="Précédent" style="padding:8px 12px;"><i class="fas fa-chevron-left"></i></button>
-        <button type="button" class="btn btn-outline btn-sm" id="trendingNextBtn" aria-label="Suivant" style="padding:8px 12px;"><i class="fas fa-chevron-right"></i></button>
+      <div style="display:flex;gap:var(--space-8);align-items:center;">
+        <button type="button" class="btn btn-outline btn-sm" id="trendingPrevBtn" aria-label="Précédent" style="padding:var(--space-8) var(--space-12);"><i class="fas fa-chevron-left"></i></button>
+        <button type="button" class="btn btn-outline btn-sm" id="trendingNextBtn" aria-label="Suivant" style="padding:var(--space-8) var(--space-12);"><i class="fas fa-chevron-right"></i></button>
         <a href="/movies" class="btn btn-outline btn-sm">Voir tout <i class="fas fa-arrow-right"></i></a>
       </div>
     </div>
@@ -65,9 +65,9 @@ const HOME_HTML = `<!-- HERO -->
 <section class="trending" style="padding-top:0;display:none;" id="recommendationsSection">
   <!-- Chargé dynamiquement par JS -->
   <div class="container">
-    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:32px;text-align:center;opacity:0.5;">
-      <i class="fas fa-magic" style="font-size:1.5rem;color:var(--primary);margin-bottom:8px;display:block;"></i>
-      <p style="font-size:0.85rem;color:var(--text-muted);">Chargement de vos recommandations personnalisées...</p>
+    <div style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius-lg);padding:var(--space-32);text-align:center;opacity:0.5;">
+      <i class="fas fa-magic" style="font-size:var(--font-size-xl);color:var(--primary);margin-bottom:8px;display:block;"></i>
+      <p style="font-size:var(--font-size-sm);color:var(--text-muted);">Chargement de vos recommandations personnalisées...</p>
     </div>
   </div>
 </section>
@@ -81,7 +81,7 @@ const HOME_HTML = `<!-- HERO -->
         <p style="color:var(--text-muted);">Notre sélection premium</p>
       </div>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;" id="featuredMoviesGrid"></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--space-20);" id="featuredMoviesGrid"></div>
   </div>
 </section>
 
@@ -134,7 +134,7 @@ function homeTrackCard(track: Track): string {
   const premium: boolean = track.access_type === "premium";
   const artistName: string = track.artist?.name ?? "Inconnu";
   const premiumBadge: string = premium
-    ? '<span class="badge badge-premium" style="font-size:0.58rem;padding:2px 7px;"><i class="fas fa-crown"></i></span>'
+    ? '<span class="badge badge-premium" style="font-size:var(--font-size-2xs);padding:var(--space-2) var(--space-7);"><i class="fas fa-crown"></i></span>'
     : "";
   return `
       <div class="music-card" data-track-id="${escapeHtml(track.id)}" data-title="${escapeHtml(track.title)}"
@@ -147,15 +147,15 @@ function homeTrackCard(track: Track): string {
         <p class="artist">${escapeHtml(artistName)}</p>
         <div class="music-card-actions">
           <span class="duration"><i class="fas fa-clock"></i> ${escapeHtml(track.duration_formatted)}</span>
-          <div style="display:flex;gap:6px;align-items:center;">
+          <div style="display:flex;gap:var(--space-6);align-items:center;">
             ${premiumBadge}
             <button class="download-btn ${premium ? "locked" : ""}" data-track-id="${escapeHtml(track.id)}">
               <i class="fas fa-${premium ? "lock" : "download"}"></i>
             </button>
           </div>
         </div>
-        <div style="margin-top:6px;font-size:0.72rem;color:var(--text-muted);">
-          <i class="fas fa-play" style="font-size:0.58rem;"></i>
+        <div style="margin-top:6px;font-size:var(--font-size-2xs);color:var(--text-muted);">
+          <i class="fas fa-play" style="font-size:var(--font-size-2xs);"></i>
           ${formatCount(track.play_count)} écoutes
         </div>
       </div>`;

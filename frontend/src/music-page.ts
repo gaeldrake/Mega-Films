@@ -72,16 +72,16 @@ function isLocked(track: Track): boolean {
 
 function artistCard(artist: Artist): string {
   const verified: string = artist.verified
-    ? '<div style="color:var(--accent);font-size:0.75rem;"><i class="fas fa-check-circle"></i> Vérifié</div>'
+    ? '<div style="color:var(--accent);font-size:var(--font-size-2xs);"><i class="fas fa-check-circle"></i> Vérifié</div>'
     : "";
   return `
                 <div style="min-width:140px;text-align:center;cursor:pointer;" data-artist-id="${escapeHtml(artist.id)}">
-                    <div style="width:100px;height:100px;border-radius:50%;overflow:hidden;margin:0 auto 12px;border:3px solid var(--border);transition:var(--transition);">
+                    <div style="width:100px;height:100px;border-radius:50%;overflow:hidden;margin:0 auto var(--space-12);border:var(--border-width-lg) solid var(--border);transition:var(--transition);">
                         <img src="${coverUrl(artist.photo, `https://picsum.photos/seed/artist${artist.id}/200/200`)}" style="width:100%;height:100%;object-fit:cover;">
                     </div>
-                    <div style="font-weight:600;font-size:0.9rem;">${escapeHtml(artist.name)}</div>
+                    <div style="font-weight:600;font-size:var(--font-size-md);">${escapeHtml(artist.name)}</div>
                     ${verified}
-                    <div style="color:var(--text-muted);font-size:0.75rem;">${formatCount(artist.monthly_listeners)} auditeurs</div>
+                    <div style="color:var(--text-muted);font-size:var(--font-size-2xs);">${formatCount(artist.monthly_listeners)} auditeurs</div>
                 </div>`;
 }
 
@@ -89,11 +89,11 @@ function trackGridCard(track: Track): string {
   const artistName: string = track.artist?.name ?? "Inconnu";
   const locked: boolean = isLocked(track);
   const explicitBadge: string = track.is_explicit
-    ? '<span style="font-size:0.65rem;background:var(--border);padding:2px 6px;border-radius:4px;font-weight:700;">E</span>'
+    ? '<span style="font-size:var(--font-size-2xs);background:var(--border);padding:var(--space-2) var(--space-6);border-radius:var(--radius-4);font-weight:700;">E</span>'
     : "";
   const premiumBadge: string =
     track.access_type === "premium"
-      ? '<span class="badge badge-premium" style="font-size:0.65rem;padding:2px 8px;"><i class="fas fa-crown"></i></span>'
+      ? '<span class="badge badge-premium" style="font-size:var(--font-size-2xs);padding:var(--space-2) var(--space-8);"><i class="fas fa-crown"></i></span>'
       : "";
   return `
             <div class="music-card" data-track-id="${escapeHtml(track.id)}" data-title="${escapeHtml(track.title)}" data-artist="${escapeHtml(artistName)}" data-cover="${escapeHtml(track.cover || "")}">
@@ -107,7 +107,7 @@ function trackGridCard(track: Track): string {
                 <p class="artist">${escapeHtml(artistName)}</p>
                 <div class="music-card-actions">
                     <span class="duration"><i class="fas fa-clock"></i> ${escapeHtml(track.duration_formatted)}</span>
-                    <div style="display:flex;gap:8px;align-items:center;">
+                    <div style="display:flex;gap:var(--space-8);align-items:center;">
                         ${explicitBadge}
                         ${premiumBadge}
                         <button class="download-btn ${locked ? "locked" : ""}" data-track-id="${escapeHtml(track.id)}" title="${track.access_type === "premium" ? "Premium requis" : "Télécharger"}">
@@ -116,8 +116,8 @@ function trackGridCard(track: Track): string {
                     </div>
                 </div>
                 <div style="margin-top:8px;">
-                    <div style="display:flex;align-items:center;gap:6px;font-size:0.75rem;color:var(--text-muted);">
-                        <i class="fas fa-play" style="font-size:0.6rem;"></i>
+                    <div style="display:flex;align-items:center;gap:var(--space-6);font-size:var(--font-size-2xs);color:var(--text-muted);">
+                        <i class="fas fa-play" style="font-size:var(--font-size-2xs);"></i>
                         ${formatCount(track.play_count)}
                     </div>
                 </div>
@@ -127,20 +127,20 @@ function trackGridCard(track: Track): string {
 function trackListRow(track: Track, index: number): string {
   const artistName: string = track.artist?.name ?? "";
   const explicitBadge: string = track.is_explicit
-    ? '<span style="font-size:0.6rem;background:var(--border);padding:1px 4px;border-radius:3px;margin-left:4px;font-weight:700;">E</span>'
+    ? '<span style="font-size:var(--font-size-2xs);background:var(--border);padding:1px var(--space-4);border-radius:var(--radius-3);margin-left:4px;font-weight:700;">E</span>'
     : "";
   const premiumBadge: string =
     track.access_type === "premium"
-      ? '<span class="badge badge-premium" style="font-size:0.55rem;padding:1px 6px;"><i class="fas fa-crown"></i></span>'
+      ? '<span class="badge badge-premium" style="font-size:var(--font-size-2xs);padding:1px var(--space-6);"><i class="fas fa-crown"></i></span>'
       : "";
   return `
-                        <tr class="track-row" data-track-id="${escapeHtml(track.id)}" data-title="${escapeHtml(track.title)}" data-artist="${escapeHtml(artistName)}" data-cover="${escapeHtml(track.cover || "")}" style="border-bottom:1px solid rgba(255,255,255,0.03);cursor:pointer;transition:var(--transition);">
-                            <td style="padding:12px 20px;color:var(--text-muted);font-size:0.9rem;">${index}</td>
-                            <td style="padding:12px 20px;">
-                                <div style="display:flex;align-items:center;gap:12px;">
-                                    <img src="${coverUrl(track.cover, `https://picsum.photos/seed/t${track.id}/100/100`)}" style="width:40px;height:40px;border-radius:6px;object-fit:cover;" loading="lazy">
+                        <tr class="track-row" data-track-id="${escapeHtml(track.id)}" data-title="${escapeHtml(track.title)}" data-artist="${escapeHtml(artistName)}" data-cover="${escapeHtml(track.cover || "")}" style="border-bottom:var(--border-width) solid rgba(255,255,255,0.03);cursor:pointer;transition:var(--transition);">
+                            <td style="padding:var(--space-12) var(--space-20);color:var(--text-muted);font-size:var(--font-size-md);">${index}</td>
+                            <td style="padding:var(--space-12) var(--space-20);">
+                                <div style="display:flex;align-items:center;gap:var(--space-12);">
+                                    <img src="${coverUrl(track.cover, `https://picsum.photos/seed/t${track.id}/100/100`)}" style="width:40px;height:40px;border-radius:var(--radius-6);object-fit:cover;" loading="lazy">
                                     <div>
-                                        <div style="font-weight:600;font-size:0.9rem;">
+                                        <div style="font-weight:600;font-size:var(--font-size-md);">
                                             ${escapeHtml(track.title)}
                                             ${explicitBadge}
                                         </div>
@@ -148,9 +148,9 @@ function trackListRow(track: Track, index: number): string {
                                     </div>
                                 </div>
                             </td>
-                            <td style="padding:12px 20px;color:var(--text-secondary);font-size:0.9rem;">${escapeHtml(track.artist?.name ?? "Inconnu")}</td>
-                            <td style="padding:12px 20px;text-align:center;color:var(--text-muted);font-size:0.8rem;">${formatCount(track.play_count)}</td>
-                            <td style="padding:12px 20px;text-align:right;color:var(--text-muted);font-size:0.85rem;">${escapeHtml(track.duration_formatted)}</td>
+                            <td style="padding:var(--space-12) var(--space-20);color:var(--text-secondary);font-size:var(--font-size-md);">${escapeHtml(track.artist?.name ?? "Inconnu")}</td>
+                            <td style="padding:var(--space-12) var(--space-20);text-align:center;color:var(--text-muted);font-size:var(--font-size-xs);">${formatCount(track.play_count)}</td>
+                            <td style="padding:var(--space-12) var(--space-20);text-align:right;color:var(--text-muted);font-size:var(--font-size-sm);">${escapeHtml(track.duration_formatted)}</td>
                         </tr>`;
 }
 
@@ -184,7 +184,7 @@ function renderPagination(pagination: MusicPagination): void {
     ) {
       html += `<a href="${escapeHtml(pageUrl(p))}" class="btn btn-outline btn-sm" data-page="${p}">${p}</a>`;
     } else if (p === 3) {
-      html += `<span style="color:var(--text-muted);padding:8px;">...</span>`;
+      html += `<span style="color:var(--text-muted);padding:var(--space-8);">...</span>`;
     }
   }
   if (pagination.has_next) {

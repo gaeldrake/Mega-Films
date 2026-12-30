@@ -54,13 +54,13 @@ async function fetchSuggestions(query: string, dropdown: HTMLElement | null): Pr
     dropdown.innerHTML = data.data
       .map(
         (item: SearchSuggestion) => `
-      <a href="${safeUrl(item.url)}" style="display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--border);transition:var(--transition);">
-        <img src="${safeUrl(item.image)}" style="width:40px;height:40px;border-radius:6px;object-fit:cover;background:var(--bg-elevated);">
+      <a href="${safeUrl(item.url)}" style="display:flex;align-items:center;gap:var(--space-12);padding:var(--space-10) var(--space-16);border-bottom:var(--border-width) solid var(--border);transition:var(--transition);">
+        <img src="${safeUrl(item.image)}" style="width:40px;height:40px;border-radius:var(--radius-6);object-fit:cover;background:var(--bg-elevated);">
         <div style="flex:1;min-width:0;">
-          <div style="font-weight:600;font-size:0.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(item.title)}</div>
-          <div style="font-size:0.75rem;color:var(--text-muted);">${escapeHtml(item.subtitle)}</div>
+          <div style="font-weight:600;font-size:var(--font-size-md);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(item.title)}</div>
+          <div style="font-size:var(--font-size-2xs);color:var(--text-muted);">${escapeHtml(item.subtitle)}</div>
         </div>
-        <span class="badge badge-${item.type === "movie" ? "hd" : "premium"}" style="font-size:0.6rem;">${escapeHtml(item.type)}</span>
+        <span class="badge badge-${item.type === "movie" ? "hd" : "premium"}" style="font-size:var(--font-size-2xs);">${escapeHtml(item.type)}</span>
       </a>
     `,
       )

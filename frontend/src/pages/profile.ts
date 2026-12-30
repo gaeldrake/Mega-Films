@@ -9,15 +9,15 @@ import type { PageContext } from "../router";
 const HTML = `<section class="catalog-page">
     <div class="container" style="max-width:900px;">
         <!-- Loading -->
-        <div style="text-align:center;padding:80px 20px;" id="profileLoading">
-            <i class="fas fa-spinner fa-spin" style="font-size:3rem;color:var(--text-muted);margin-bottom:16px;"></i>
+        <div style="text-align:center;padding:var(--space-80) var(--space-20);" id="profileLoading">
+            <i class="fas fa-spinner fa-spin" style="font-size:var(--font-size-4xl);color:var(--text-muted);margin-bottom:16px;"></i>
             <h3 style="color:var(--text-secondary);">Chargement...</h3>
             <p style="color:var(--text-muted);">Récupération de votre profil.</p>
         </div>
 
         <!-- Error -->
-        <div style="text-align:center;padding:80px 20px;display:none;" id="profileError">
-            <i class="fas fa-exclamation-circle" style="font-size:3rem;color:var(--text-muted);margin-bottom:16px;"></i>
+        <div style="text-align:center;padding:var(--space-80) var(--space-20);display:none;" id="profileError">
+            <i class="fas fa-exclamation-circle" style="font-size:var(--font-size-4xl);color:var(--text-muted);margin-bottom:16px;"></i>
             <h3 style="color:var(--text-secondary);">Erreur de chargement</h3>
             <p style="color:var(--text-muted);" id="profileErrorMessage">Impossible de charger votre profil.</p>
             <button type="button" class="btn btn-outline" style="margin-top:16px;" id="profileRetryBtn">Réessayer</button>
@@ -25,23 +25,23 @@ const HTML = `<section class="catalog-page">
 
         <div id="profileContent" style="display:none;">
         <!-- Profile Header -->
-        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:40px;margin-bottom:32px;">
-            <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
+        <div style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius-lg);padding:var(--space-40);margin-bottom:32px;">
+            <div style="display:flex;align-items:center;gap:var(--space-24);flex-wrap:wrap;">
                 <div style="position:relative;">
-                    <div style="width:100px;height:100px;border-radius:50%;overflow:hidden;border:3px solid var(--primary);">
+                    <div style="width:100px;height:100px;border-radius:50%;overflow:hidden;border:var(--border-width-lg) solid var(--primary);">
                         <img src="" style="width:100%;height:100%;object-fit:cover;" id="profileAvatarImg">
                     </div>
-                    <label for="avatarUpload" style="position:absolute;bottom:0;right:0;width:32px;height:32px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid var(--bg-card);">
-                        <i class="fas fa-camera" style="font-size:0.7rem;color:white;"></i>
+                    <label for="avatarUpload" style="position:absolute;bottom:0;right:0;width:32px;height:32px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;cursor:pointer;border:var(--border-width-md) solid var(--bg-card);">
+                        <i class="fas fa-camera" style="font-size:var(--font-size-2xs);color:white;"></i>
                     </label>
                     <input type="file" id="avatarUpload" accept="image/*" style="display:none;">
                 </div>
                 <div style="flex:1;">
                     <h2 id="profileUsername"></h2>
                     <p style="color:var(--text-muted);" id="profileEmail"></p>
-                    <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap;">
-                        <span class="badge badge-free" style="font-size:0.8rem;padding:6px 16px;" id="profilePlanBadge">Plan Gratuit</span>
-                        <span style="color:var(--text-muted);font-size:0.85rem;">
+                    <div style="display:flex;gap:var(--space-12);margin-top:12px;flex-wrap:wrap;">
+                        <span class="badge badge-free" style="font-size:var(--font-size-xs);padding:var(--space-6) var(--space-16);" id="profilePlanBadge">Plan Gratuit</span>
+                        <span style="color:var(--text-muted);font-size:var(--font-size-sm);">
                             <i class="fas fa-calendar"></i> <span id="profileMemberSince"></span>
                         </span>
                     </div>
@@ -80,7 +80,7 @@ const HTML = `<section class="catalog-page">
         <div id="tab-settings" class="profile-tab" style="display:none;">
             <h3 style="margin-bottom:20px;"><i class="fas fa-cog" style="color:var(--text-secondary);margin-right:8px;"></i> Paramètres</h3>
 
-            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:32px;margin-bottom:24px;">
+            <div style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius-lg);padding:var(--space-32);margin-bottom:24px;">
                 <h4 style="margin-bottom:20px;">Informations personnelles</h4>
                 <form id="profileForm">
                     <div class="form-group">
@@ -99,7 +99,7 @@ const HTML = `<section class="catalog-page">
                 </form>
             </div>
 
-            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:32px;margin-bottom:24px;">
+            <div style="background:var(--bg-card);border:var(--border-width) solid var(--border);border-radius:var(--radius-lg);padding:var(--space-32);margin-bottom:24px;">
                 <h4 style="margin-bottom:20px;">Changer le mot de passe</h4>
                 <form id="passwordForm">
                     <div class="form-group">
@@ -114,9 +114,9 @@ const HTML = `<section class="catalog-page">
                 </form>
             </div>
 
-            <div style="background:var(--bg-card);border:1px solid rgba(255,107,107,0.3);border-radius:var(--radius-lg);padding:32px;">
+            <div style="background:var(--bg-card);border:var(--border-width) solid rgba(255,107,107,0.3);border-radius:var(--radius-lg);padding:var(--space-32);">
                 <h4 style="color:var(--danger);margin-bottom:12px;"><i class="fas fa-exclamation-triangle"></i> Zone de danger</h4>
-                <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:16px;">La suppression de votre compte est irréversible.</p>
+                <p style="color:var(--text-muted);font-size:var(--font-size-md);margin-bottom:16px;">La suppression de votre compte est irréversible.</p>
                 <button class="btn btn-danger btn-sm" id="deleteAccountBtn">
                     <i class="fas fa-trash"></i> Supprimer mon compte
                 </button>

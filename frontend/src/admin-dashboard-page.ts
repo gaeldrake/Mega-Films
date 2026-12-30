@@ -41,16 +41,16 @@ function recentUserRow(user: AdminUser): string {
           <tr>
             <td>
               <div class="table-item">
-                <div style="width:34px;height:34px;border-radius:50%;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.85rem;color:white;flex-shrink:0;">${escapeHtml(initial)}</div>
+                <div style="width:34px;height:34px;border-radius:50%;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:var(--font-size-sm);color:white;flex-shrink:0;">${escapeHtml(initial)}</div>
                 <div class="table-item-info">
                   <strong>${escapeHtml(user.username)}</strong>
                   <span>${role}</span>
                 </div>
               </div>
             </td>
-            <td style="color:var(--text-muted);font-size:0.82rem;">${escapeHtml(user.email)}</td>
+            <td style="color:var(--text-muted);font-size:var(--font-size-sm);">${escapeHtml(user.email)}</td>
             <td>${planBadge}</td>
-            <td style="color:var(--text-muted);font-size:0.8rem;">${formatDateFr(user.created_at)}</td>
+            <td style="color:var(--text-muted);font-size:var(--font-size-xs);">${formatDateFr(user.created_at)}</td>
           </tr>`;
 }
 
@@ -59,24 +59,24 @@ function planBar(name: string, count: number, color: string, total: number): str
   return `
       <div style="margin-bottom:10px;">
         <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
-          <span style="font-size:0.8rem;color:var(--text-secondary);">${escapeHtml(name)}</span>
-          <span style="font-size:0.8rem;font-weight:700;color:${escapeHtml(color)};">${count}</span>
+          <span style="font-size:var(--font-size-xs);color:var(--text-secondary);">${escapeHtml(name)}</span>
+          <span style="font-size:var(--font-size-xs);font-weight:700;color:${escapeHtml(color)};">${count}</span>
         </div>
-        <div style="height:6px;background:var(--border);border-radius:3px;overflow:hidden;">
-          <div style="height:100%;width:${pct}%;background:${escapeHtml(color)};border-radius:3px;"></div>
+        <div style="height:6px;background:var(--border);border-radius:var(--radius-3);overflow:hidden;">
+          <div style="height:100%;width:${pct}%;background:${escapeHtml(color)};border-radius:var(--radius-3);"></div>
         </div>
       </div>`;
 }
 
 function topMovieRow(movie: Movie, index: number): string {
   return `
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
-        <span style="color:var(--text-muted);font-size:0.75rem;font-weight:700;width:16px;text-align:center;">${index + 1}</span>
+      <div style="display:flex;align-items:center;gap:var(--space-10);margin-bottom:10px;">
+        <span style="color:var(--text-muted);font-size:var(--font-size-2xs);font-weight:700;width:16px;text-align:center;">${index + 1}</span>
         <div style="flex:1;min-width:0;">
-          <div style="font-size:0.82rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(movie.title)}</div>
-          <div style="font-size:0.7rem;color:var(--text-muted);">${escapeHtml(movie.views_count)} vues</div>
+          <div style="font-size:var(--font-size-sm);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(movie.title)}</div>
+          <div style="font-size:var(--font-size-2xs);color:var(--text-muted);">${escapeHtml(movie.views_count)} vues</div>
         </div>
-        <span style="font-size:0.75rem;color:var(--warning);font-weight:700;">⭐ ${escapeHtml(movie.rating)}</span>
+        <span style="font-size:var(--font-size-2xs);color:var(--warning);font-weight:700;">⭐ ${escapeHtml(movie.rating)}</span>
       </div>`;
 }
 
@@ -172,7 +172,7 @@ export async function mountPage(ctx: PageContext): Promise<(() => void) | void> 
         usersBody.innerHTML =
           recent_users.length > 0
             ? recent_users.map(recentUserRow).join("")
-            : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:32px;">Aucun utilisateur</td></tr>';
+            : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:var(--space-32);">Aucun utilisateur</td></tr>';
       }
   
       const topList: HTMLElement | null = byId("topMoviesList");
@@ -180,7 +180,7 @@ export async function mountPage(ctx: PageContext): Promise<(() => void) | void> 
         topList.innerHTML =
           popular_movies.length > 0
             ? popular_movies.map(topMovieRow).join("")
-            : '<p style="color:var(--text-muted);font-size:0.8rem;text-align:center;">Aucun film</p>';
+            : '<p style="color:var(--text-muted);font-size:var(--font-size-xs);text-align:center;">Aucun film</p>';
       }
   
       const moviesBody: HTMLElement | null = byId("popularMoviesBody");
@@ -188,7 +188,7 @@ export async function mountPage(ctx: PageContext): Promise<(() => void) | void> 
         moviesBody.innerHTML =
           popular_movies.length > 0
             ? popular_movies.map(popularMovieRow).join("")
-            : '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:32px;">Aucun film ajouté</td></tr>';
+            : '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:var(--space-32);">Aucun film ajouté</td></tr>';
         bindDeleteButtons(moviesBody);
       }
   
