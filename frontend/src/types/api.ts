@@ -713,3 +713,84 @@ export interface SelectProfileResponse {
     active_profile: ViewingProfile;
   };
 }
+
+// ---------------------------------------------------------------- TMDB (admin)
+
+export interface TmdbAttribution {
+  text: string;
+  url: string;
+}
+
+export interface TmdbStatusData {
+  service: string;
+  enabled: boolean;
+  configured: boolean;
+  attribution: TmdbAttribution;
+}
+
+export interface TmdbStatusResponse {
+  status: string;
+  data: TmdbStatusData;
+  attribution: TmdbAttribution;
+}
+
+export interface TmdbSearchItem {
+  tmdb_id: number;
+  media_type: string;
+  title: string;
+  original_title: string;
+  year: number | null;
+  overview: string;
+  poster_url: string | null;
+  backdrop_url: string | null;
+  vote_average: number | null;
+}
+
+export interface TmdbSearchResponse {
+  status: string;
+  data: {
+    page: number;
+    total_pages: number | null;
+    total_results: number | null;
+    results: TmdbSearchItem[];
+  };
+  attribution: TmdbAttribution;
+}
+
+export interface TmdbPreviewField {
+  field: string;
+  label: string;
+  current: unknown;
+  incoming: unknown;
+  state: "create" | "fill" | "keep" | "same";
+  default_apply: boolean;
+  can_overwrite: boolean;
+}
+
+export interface TmdbPreviewData {
+  tmdb_id: number;
+  media_type: string;
+  content_type: string;
+  imdb_id: string | null;
+  number_of_seasons: number | null;
+  existing_movie: { id: number; title: string; slug: string } | null;
+  fields: TmdbPreviewField[];
+}
+
+export interface TmdbPreviewResponse {
+  status: string;
+  data: TmdbPreviewData;
+  attribution: TmdbAttribution;
+}
+
+export interface TmdbImportResponse {
+  status: string;
+  data: {
+    movie: MovieDetail;
+    created: boolean;
+    applied_fields: string[];
+    skipped_fields: string[];
+    tmdb: { tmdb_id: number; media_type: string; imdb_id: string | null };
+  };
+  attribution: TmdbAttribution;
+}

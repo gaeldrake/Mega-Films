@@ -80,6 +80,18 @@ class Config:
     # Active le paiement simulé (dev uniquement, jamais par défaut)
     ALLOW_DEMO_PAYMENTS = _env_bool('ALLOW_DEMO_PAYMENTS', False)
 
+    # TMDB (intégrations externes, phase 1) : clés UNIQUEMENT côté backend
+    # (backend/.env), jamais exposées au frontend. Sans clé, l'intégration
+    # est désactivée et le site fonctionne normalement (503 côté admin).
+    TMDB_API_KEY = os.getenv('TMDB_API_KEY')
+    TMDB_ACCESS_TOKEN = os.getenv('TMDB_ACCESS_TOKEN')
+    TMDB_BASE_URL = os.getenv('TMDB_BASE_URL', 'https://api.themoviedb.org/3')
+    TMDB_IMAGE_BASE_URL = os.getenv('TMDB_IMAGE_BASE_URL', 'https://image.tmdb.org/t/p')
+    TMDB_LANGUAGE = os.getenv('TMDB_LANGUAGE', 'fr-FR')
+    TMDB_TIMEOUT_SECONDS = int(os.getenv('TMDB_TIMEOUT_SECONDS', 5))
+    TMDB_CACHE_TTL_SECONDS = int(os.getenv('TMDB_CACHE_TTL_SECONDS', 3600))
+    TMDB_MAX_REQUESTS_PER_MINUTE = int(os.getenv('TMDB_MAX_REQUESTS_PER_MINUTE', 60))
+
     # Uploads (100 Mo max par défaut, ajustable via MAX_CONTENT_LENGTH)
     UPLOAD_FOLDER = os.getenv('UPLOAD_FOLDER', 'static/uploads')
     MAX_CONTENT_LENGTH = int(os.getenv('MAX_CONTENT_LENGTH', 100 * 1024 * 1024))

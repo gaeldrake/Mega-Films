@@ -104,6 +104,7 @@ def _register_blueprints(app):
     from .routes.api_recommendations import recommendations_api
     from .routes.api_chat import chat_api
     from .routes.api_admin import admin_api
+    from .routes.api_tmdb_admin import tmdb_admin_api
     from .routes.api_public import public_api
 
     app.register_blueprint(auth_bp, url_prefix='/auth')
@@ -118,6 +119,7 @@ def _register_blueprints(app):
     app.register_blueprint(recommendations_api, url_prefix='/api/recommendations')
     app.register_blueprint(chat_api, url_prefix='/api/chat')
     app.register_blueprint(admin_api, url_prefix='/api/admin')
+    app.register_blueprint(tmdb_admin_api, url_prefix='/api/admin/tmdb')
     app.register_blueprint(public_api, url_prefix='/api')
 
     # La protection CSRF automatique de Flask-WTF est désactivée partout :
@@ -128,7 +130,7 @@ def _register_blueprints(app):
     for bp in [auth_bp, movies_api, music_api, users_api,
                subscriptions_api, search_api, streaming_api, admin_bp,
                notifications_api, recommendations_api, chat_api,
-               admin_api, public_api]:
+               admin_api, tmdb_admin_api, public_api]:
         csrf.exempt(bp)
 
 

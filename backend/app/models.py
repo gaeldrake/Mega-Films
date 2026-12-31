@@ -185,6 +185,9 @@ class Actor(db.Model):
 
 class Movie(db.Model):
     __tablename__ = 'movies'
+    __table_args__ = (
+        db.UniqueConstraint('tmdb_id', 'tmdb_media_type', name='uq_movies_tmdb'),
+    )
 
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(255), nullable=False, index=True)
@@ -215,6 +218,11 @@ class Movie(db.Model):
     is_featured = db.Column(db.Boolean, default=False)
     is_trending = db.Column(db.Boolean, default=False)
     release_date = db.Column(db.Date, nullable=True)
+
+    # Lien TMDB (import admin) : couple (tmdb_id, tmdb_media_type) unique.
+    tmdb_id = db.Column(db.Integer, nullable=True, index=True)
+    tmdb_media_type = db.Column(db.String(10), nullable=True)  # movie, tv
+    tmdb_last_synced_at = db.Column(db.DateTime, nullable=True)
 
     # Timestamps
     created_at = db.Column(db.DateTime, default=utcnow)
@@ -277,6 +285,12 @@ class Movie(db.Model):
                 'release_date': self.release_date.isoformat() if self.release_date else None,
                 'votes_count': self.votes_count,
                 'created_at': self.created_at.isoformat(),
+                'tmdb_id': self.tmdb_id,
+                'tmdb_media_type': self.tmdb_media_type,
+                'tmdb_last_synced_at': (
+                    self.tmdb_last_synced_at.isoformat()
+                    if self.tmdb_last_synced_at else None
+                ),
             })
         return data
 

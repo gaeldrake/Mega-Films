@@ -1898,6 +1898,7 @@ video {
 }
 
 .footer-bottom p { color: var(--text-muted); font-size: var(--font-size-sm); }
+.tmdb-attribution a { color: var(--primary-light); }
 
 .payment-methods {
   display: flex;

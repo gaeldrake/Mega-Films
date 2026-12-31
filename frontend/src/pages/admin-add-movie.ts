@@ -28,6 +28,24 @@ const HTML = `${adminOpen}<div id="adminLoading" style="text-align:center;paddin
 
 <p id="formError" style="display:none;color:var(--danger);margin-bottom:16px;"></p>
 
+<div class="form-panel" style="margin-bottom:var(--space-20);">
+        <div class="form-panel-header"><i class="fas fa-database"></i><h3>Importer depuis TMDB</h3></div>
+        <div class="form-panel-body">
+          <p id="tmdbStatus" style="color:var(--text-muted);font-size:var(--font-size-sm);margin-bottom:12px;">Vérification de la configuration TMDB…</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <input type="text" id="tmdbQuery" class="admin-input" placeholder="Rechercher un film ou une série sur TMDB…" style="flex:2;min-width:220px;">
+            <select id="tmdbType" class="admin-select" style="flex:1;min-width:140px;">
+              <option value="movie">Film</option>
+              <option value="tv">Série</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="tmdbSearchBtn">Rechercher</button>
+          </div>
+          <div id="tmdbResults" style="margin-top:12px;"></div>
+          <div id="tmdbPreview" style="margin-top:12px;"></div>
+          <p id="tmdbAttribution" style="color:var(--text-muted);font-size:var(--font-size-sm);margin-top:12px;"></p>
+        </div>
+      </div>
+
 <form method="POST" action="/api/movies" enctype="multipart/form-data" id="addMovieForm">
   <div style="display:grid;grid-template-columns:2fr 1fr;gap:var(--space-20);align-items:start;">
 
