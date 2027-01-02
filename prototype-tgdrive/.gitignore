@@ -1,0 +1,15 @@
+# Secrets et données du prototype : jamais dans Git.
+.env
+*.tgdb
+tgdrive-recovery-key.env
+tgdrive-channel-recovery-key.json
+*.session
+*.session-journal
+
+# Source TGDrive clonée localement (voir README) et données générées.
+TGDrive-src/
+data/
+cache/
+backups/
+results/
+test-video.mp4
